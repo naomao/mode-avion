@@ -1,0 +1,70 @@
+:root {
+  --mer: #dbe5ea; --terre: #fffdf8; --hors: #ccd6db; --cote: #7d8b96;
+  --trouve: #2f7a5d; --rate: #d9674b; --rate-trait: #8f2f1a; --cible: #f0bd4e;
+  --nom: #1c2128; --halo: #ffffffd9;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --mer: #10151c; --terre: #465163; --hors: #232a35; --cote: #0b0f14;
+    --trouve: #4fb58c; --rate: #c65a41; --rate-trait: #ffc4b3; --cible: #d9a53a;
+    --nom: #ffffff; --halo: #10151ccc;
+  }
+}
+.retour { display: inline-block; padding: .5rem 0; margin-top: -1rem; color: var(--accent); text-decoration: none; }
+#menu .intro { margin-bottom: 1.25rem; }
+#menu h2 { margin: 1.75rem 0 .6rem; font-size: 1.15rem; }
+.grille { display: grid; grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr)); gap: .6rem; }
+.tuile {
+  display: flex; flex-direction: column; justify-content: space-between; gap: .35rem; padding: .7rem .8rem;
+  text-align: left; font-weight: 600; line-height: 1.25; background: var(--carte); color: var(--texte); border: 1px solid var(--trait);
+}
+.tuile small { font-weight: 400; color: var(--doux); }
+.tuile.large { grid-column: 1 / -1; }
+.tuile.en-cours { border: 2px solid var(--accent); }
+.reglage { display: flex; align-items: center; gap: .6rem; min-height: 44px; margin-top: 1.5rem; }
+.reglage input { width: 1.4rem; height: 1.4rem; accent-color: var(--accent); }
+.sources { color: var(--doux); font-size: .85rem; }
+
+body.en-jeu { position: fixed; inset: 0; padding: 0; min-height: 0; overflow: hidden; overscroll-behavior: none; }
+#jeu {
+  position: absolute; left: 0; right: 0; top: 0; height: 100%;
+  display: flex; flex-direction: column;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left);
+}
+#jeu header { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .9rem; padding: .5rem .75rem; }
+.discret { background: var(--carte); color: var(--texte); border: 1px solid var(--trait); }
+.compteur { font-size: 1.25rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.chrono { margin-left: auto; color: var(--doux); font-variant-numeric: tabular-nums; }
+#champ {
+  flex: 1 1 100%; min-width: 0; height: 46px; padding: 0 .9rem; font: inherit; font-size: 1.125rem;
+  color: var(--texte); background: var(--carte); border: 2px solid var(--accent); border-radius: .6rem; outline-offset: 2px;
+}
+/* Peu de hauteur (console à l'horizontale, clavier ouvert) ou grand écran : tout sur une ligne. */
+#jeu.une-ligne header { flex-wrap: nowrap; }
+#jeu.une-ligne #champ { flex: 1 1 8rem; order: 1; }
+#jeu.une-ligne .compteur { order: 2; white-space: nowrap; }
+#jeu.une-ligne .chrono { order: 3; margin-left: 0; }
+#jeu.une-ligne #message { left: .5rem; transform: none; }
+#cadre { position: relative; flex: 1 1 0; min-height: 0; overflow: hidden; background: var(--mer); }
+#carte { display: block; width: 100%; height: 100%; touch-action: none; cursor: grab; -webkit-user-select: none; user-select: none; }
+#message {
+  position: absolute; top: .5rem; left: 50%; transform: translateX(-50%); width: max-content; max-width: 92%;
+  margin: 0; padding: .3rem .8rem; border-radius: 1rem; background: var(--carte); border: 1px solid var(--trait);
+  text-align: center; pointer-events: none;
+}
+#message:empty { display: none; }
+.zoom { position: absolute; right: .5rem; bottom: calc(env(safe-area-inset-bottom) + .5rem); display: flex; gap: .4rem; }
+.zoom button { width: 44px; padding: 0; font-size: 1.3rem; line-height: 1; }
+/* Au doigt, on zoome en pinçant : moins de boutons sur la carte. */
+@media (pointer: coarse) { #plus, #moins { display: none; } }
+#fin { flex: 0 1 auto; max-height: 52%; overflow-y: auto; padding: 1rem 1rem calc(env(safe-area-inset-bottom) + 1rem); background: var(--fond); border-top: 1px solid var(--trait); }
+#fin h2, #panneau h2 { margin: 0; font-size: 1.5rem; line-height: 1.25; }
+#fin p { margin: .25rem 0 .75rem; color: var(--doux); }
+#fin p:empty { display: none; }
+.boutons { display: flex; flex-wrap: wrap; gap: .5rem; margin-bottom: .9rem; }
+#rates { display: flex; flex-wrap: wrap; gap: .4rem; margin: 0; padding: 0; list-style: none; }
+#rates button { background: var(--carte); color: var(--texte); border: 1px solid var(--rate); font-weight: 400; padding: 0 .75rem; }
+#panneau { position: absolute; inset: 0; display: grid; place-items: center; padding: 1rem; overflow-y: auto; background: var(--fond); }
+#panneau > div { width: 100%; max-width: 24rem; display: grid; gap: .7rem; }
+#panneau p { margin: 0 0 .5rem; color: var(--doux); }
+#panneau button { padding: .6rem 1rem; }

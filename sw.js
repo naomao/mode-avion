@@ -2,7 +2,7 @@
 
 // À CHANGER à chaque mise en ligne : c'est ce qui déclenche
 // le message « Nouvelle version disponible ».
-const VERSION = '0.1.0';
+const VERSION = '0.2.0';
 
 // Tous les fichiers à garder dans l'appareil.
 const FICHIERS = [
@@ -13,6 +13,15 @@ const FICHIERS = [
   'icon-180.png',
   'icon-192.png',
   'icon-512.png',
+  'commun/sauvegarde.js',
+  'donnees/pays.js',
+  'donnees/noms.js',
+  'donnees/carte.js',
+  'jeux/liste.js',
+  'jeux/carte/',
+  'jeux/carte/carte.css',
+  'jeux/carte/vue.js',
+  'jeux/carte/jeu.js',
 ];
 
 const PREFIXE = 'mode-avion-';
@@ -59,7 +68,8 @@ self.addEventListener('fetch', (e) => {
   if (request.method !== 'GET' || new URL(request.url).origin !== location.origin) return;
   e.respondWith((async () => {
     const cache = await caches.open(CACHE);
-    const copie = await cache.match(request.mode === 'navigate' ? './' : request, { ignoreSearch: true });
+    const copie = await cache.match(request, { ignoreSearch: true }) ||
+      (request.mode === 'navigate' && await cache.match('./'));
     return copie || fetch(request);
   })());
 });

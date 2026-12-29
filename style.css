@@ -26,11 +26,18 @@ h1 { margin: 0; font-size: 2rem; line-height: 1.2; }
 .etat.pret { background: var(--accent); border-color: var(--accent); color: var(--sur-accent); }
 .conseil { margin: .75rem 0 0; color: var(--doux); }
 .conseil:empty { display: none; }
-.vide {
-  margin: 1.75rem 0; padding: 2.5rem 1rem; text-align: center; color: var(--doux);
-  border: 2px dashed var(--trait); border-radius: .75rem;
+.surprise { width: 100%; margin: 1.5rem 0 .75rem; }
+.jeux { display: grid; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); gap: .75rem; margin-bottom: 1.75rem; }
+.jeux a {
+  display: grid; gap: .3rem; padding: 1.1rem; border-radius: .75rem; text-decoration: none;
+  color: var(--texte); background: var(--carte); border: 1px solid var(--trait);
 }
-.vide p { margin: 0; }
+.jeux strong { font-size: 1.2rem; line-height: 1.25; }
+.jeux span { color: var(--doux); }
+.jeux .resume { color: var(--texte); font-weight: 600; }
+.jeux span:empty, #sauvegarde-etat:empty { display: none; }
+summary { min-height: 44px; display: flex; align-items: center; color: var(--doux); cursor: pointer; }
+.boutons { display: flex; flex-wrap: wrap; gap: .5rem; }
 dl { margin: 0; }
 dl div { display: flex; justify-content: space-between; gap: 1rem; padding: .6rem 0; border-bottom: 1px solid var(--trait); }
 dt { color: var(--doux); }

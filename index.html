@@ -21,22 +21,31 @@
   <p id="etat" class="etat" role="status">Préparation…</p>
   <p id="conseil" class="conseil"></p>
 
-  <section class="vide">
-    <p>Les jeux arriveront ici.</p>
-  </section>
+  <button id="surprise" class="surprise" type="button">Surprends-moi</button>
+  <div id="jeux" class="jeux"></div>
 
-  <dl>
-    <div><dt>Connexion</dt><dd id="connexion">…</dd></div>
-    <div><dt>Ouverte depuis</dt><dd id="ouverture">…</dd></div>
-    <div><dt>Nombre d'ouvertures</dt><dd id="compteur">…</dd></div>
-    <div><dt>Version</dt><dd id="version">…</dd></div>
-  </dl>
+  <details>
+    <summary>Sauvegarde et version</summary>
+    <p>Tes records restent dans cet appareil. Garde une copie de temps en temps, au cas où le système les effacerait.</p>
+    <div class="boutons">
+      <button id="exporter" type="button">Garder une copie</button>
+      <button id="importer" type="button">Remettre une copie</button>
+      <input id="fichier" type="file" accept=".json,application/json" hidden>
+    </div>
+    <p id="sauvegarde-etat" role="status"></p>
+    <button id="confirmer" type="button" hidden>Remplacer mes records par cette copie</button>
+    <dl>
+      <div><dt>Connexion</dt><dd id="connexion">…</dd></div>
+      <div><dt>Ouverte depuis</dt><dd id="ouverture">…</dd></div>
+      <div><dt>Version</dt><dd id="version">…</dd></div>
+    </dl>
+  </details>
 </main>
 
 <div id="maj" class="maj" role="alert" hidden>
   <span>Nouvelle version disponible</span>
   <button id="maj-bouton" type="button">Mettre à jour</button>
 </div>
-<script src="app.js"></script>
+<script type="module" src="app.js"></script>
 </body>
 </html>

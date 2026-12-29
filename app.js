@@ -1,4 +1,5 @@
-'use strict';
+import { JEUX } from './jeux/liste.js';
+import { lire, toutExporter, lireExport, toutImporter } from './commun/sauvegarde.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -14,14 +15,53 @@ addEventListener('online', () => { afficherConnexion(); verifier(); });
 addEventListener('offline', afficherConnexion);
 afficherConnexion();
 
-// Petit compteur : il prouve que l'appareil garde bien les sauvegardes.
-try {
-  const n = Number(localStorage.getItem('mode-avion:ouvertures') || 0) + 1;
-  localStorage.setItem('mode-avion:ouvertures', n);
-  $('compteur').textContent = n;
-} catch {
-  $('compteur').textContent = 'sauvegarde impossible';
+function afficherJeux() {
+  $('jeux').replaceChildren(...JEUX.map((j) => {
+    const { record, enCours } = lire('resume:' + j.id, {});
+    const a = document.createElement('a'); a.href = j.dossier;
+    const ligne = (balise, texte, classe = '') => {
+      const e = document.createElement(balise); e.textContent = texte || ''; e.className = classe; return e;
+    };
+    a.append(ligne('strong', j.nom), ligne('span', j.texte), ligne('span', record && `Record : ${record}`, 'resume'),
+      ligne('span', enCours && `En cours : ${enCours}`, 'resume'));
+    return a;
+  }));
 }
+afficherJeux();
+// Le navigateur peut réafficher la page telle quelle au retour d'un jeu.
+addEventListener('pageshow', afficherJeux);
+$('surprise').onclick = () => { location.href = JEUX[Math.floor(Math.random() * JEUX.length)].dossier + '#hasard'; };
+
+const direSauvegarde = (t) => { $('sauvegarde-etat').textContent = t; };
+$('exporter').onclick = async () => {
+  const nom = `mode-avion-${new Date().toISOString().slice(0, 10)}.json`;
+  const fichier = new File([toutExporter()], nom, { type: 'application/json' });
+  if (navigator.canShare && navigator.canShare({ files: [fichier] }) && matchMedia('(pointer: coarse)').matches) {
+    try { await navigator.share({ files: [fichier] }); direSauvegarde('Copie prête.'); } catch (e) {
+      if (e.name !== 'AbortError') direSauvegarde("La copie n'a pas pu être créée.");
+    }
+    return;
+  }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(fichier); a.download = nom; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+  direSauvegarde(`Copie enregistrée : ${nom}`);
+};
+$('importer').onclick = () => $('fichier').click();
+$('fichier').onchange = async () => {
+  const f = $('fichier').files[0]; $('fichier').value = ''; $('confirmer').hidden = true;
+  if (!f) return;
+  try {
+    const donnees = lireExport(await f.text());
+    direSauvegarde(`Copie trouvée : ${f.name}. Elle remplacera les records actuels de cet appareil.`);
+    $('confirmer').hidden = false;
+    $('confirmer').onclick = () => {
+      $('confirmer').hidden = true;
+      try { toutImporter(donnees); direSauvegarde('Copie remise en place.'); } catch { direSauvegarde("La copie n'a pas pu être remise en entier."); }
+      afficherJeux();
+    };
+  } catch { direSauvegarde("Ce fichier n'est pas une copie de Mode avion."); }
+};
+
 if (navigator.storage && navigator.storage.persist) {
   navigator.storage.persist().catch(() => {});
 }
