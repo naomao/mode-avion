@@ -2,7 +2,7 @@
 
 // À CHANGER à chaque mise en ligne : c'est ce qui déclenche
 // le message « Nouvelle version disponible ».
-const VERSION = '0.2.1';
+const VERSION = '0.2.2';
 
 // Tous les fichiers à garder dans l'appareil.
 const FICHIERS = [

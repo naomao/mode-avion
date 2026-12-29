@@ -1,5 +1,5 @@
 import { PAYS, CONTINENTS, REGIONS } from '../../donnees/pays.js';
-import { simplifier, trouver, suitesPossibles } from '../../donnees/noms.js';
+import { aLOreille, simplifier, trouver, suitesPossibles } from '../../donnees/noms.js';
 import { CADRES } from '../../donnees/carte.js';
 import { lire, ecrire } from '../../commun/sauvegarde.js';
 import { creerVue, cadreAutour } from './vue.js';
@@ -167,7 +167,7 @@ function saisie(toutDeSuite) {
     // Suite d'un nom validé tôt : « Trinidad » puis « et Tobago », ou « Soudan » puis « du Sud ».
     const suite = trouver(dernier.texte + ' ' + texte);
     // Seulement si on tape sans s'arrêter : le É de « Érythrée » n'est pas la fin de « Egypte ».
-    if (suite === dernier.pays && enchaine) { dernier.texte += ' ' + texte; $('champ').value = ''; return; }
+    if (suite === dernier.pays && enchaine && aLOreille(dernier.texte + texte) !== aLOreille(dernier.texte)) { dernier.texte += ' ' + texte; $('champ').value = ''; return; }
     if (jouable(suite)) { p = suite; complet = dernier.texte + ' ' + texte; }
   }
   if (!p) {
