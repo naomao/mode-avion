@@ -1,0 +1,47 @@
+:root {
+  color-scheme: light dark;
+  --fond: #f4f1ea; --carte: #fffdf8; --texte: #262b33; --doux: #5d6470;
+  --trait: #ddd7ca; --accent: #245a8d; --sur-accent: #ffffff;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --fond: #171b22; --carte: #212732; --texte: #e8e6e1; --doux: #a5adba;
+    --trait: #343c4a; --accent: #9cc7ee; --sur-accent: #14202c;
+  }
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body {
+  margin: 0; min-height: 100vh; background: var(--fond); color: var(--texte);
+  font: 1.0625rem/1.5 system-ui, -apple-system, sans-serif;
+  padding: calc(env(safe-area-inset-top) + 2rem) 1.25rem calc(env(safe-area-inset-bottom) + 6rem);
+}
+main { max-width: 34rem; margin: 0 auto; }
+h1 { margin: 0; font-size: 2rem; line-height: 1.2; }
+.intro { margin: .25rem 0 1.75rem; color: var(--doux); }
+.etat {
+  margin: 0; padding: .9rem 1rem; border-radius: .75rem; font-weight: 600;
+  background: var(--carte); border: 1px solid var(--trait);
+}
+.etat.pret { background: var(--accent); border-color: var(--accent); color: var(--sur-accent); }
+.conseil { margin: .75rem 0 0; color: var(--doux); }
+.conseil:empty { display: none; }
+.vide {
+  margin: 1.75rem 0; padding: 2.5rem 1rem; text-align: center; color: var(--doux);
+  border: 2px dashed var(--trait); border-radius: .75rem;
+}
+.vide p { margin: 0; }
+dl { margin: 0; }
+dl div { display: flex; justify-content: space-between; gap: 1rem; padding: .6rem 0; border-bottom: 1px solid var(--trait); }
+dt { color: var(--doux); }
+dd { margin: 0; text-align: right; }
+.maj {
+  position: fixed; left: 1rem; right: 1rem; bottom: calc(env(safe-area-inset-bottom) + 1rem);
+  max-width: 34rem; margin: 0 auto; padding: .75rem .75rem .75rem 1rem; border-radius: .75rem;
+  display: flex; align-items: center; justify-content: space-between; gap: 1rem;
+  background: var(--carte); border: 1px solid var(--accent);
+}
+button {
+  font: inherit; font-weight: 600; min-height: 44px; padding: 0 1rem; border: 0; border-radius: .5rem;
+  background: var(--accent); color: var(--sur-accent); cursor: pointer;
+}

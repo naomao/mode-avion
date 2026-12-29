@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#f4f1ea" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#171b22" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-title" content="Mode avion">
+<title>Mode avion</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main>
+  <h1>Mode avion</h1>
+  <p class="intro">Mes jeux hors ligne</p>
+
+  <p id="etat" class="etat" role="status">Préparation…</p>
+  <p id="conseil" class="conseil"></p>
+
+  <section class="vide">
+    <p>Les jeux arriveront ici.</p>
+  </section>
+
+  <dl>
+    <div><dt>Connexion</dt><dd id="connexion">…</dd></div>
+    <div><dt>Ouverte depuis</dt><dd id="ouverture">…</dd></div>
+    <div><dt>Nombre d'ouvertures</dt><dd id="compteur">…</dd></div>
+    <div><dt>Version</dt><dd id="version">…</dd></div>
+  </dl>
+</main>
+
+<div id="maj" class="maj" role="alert" hidden>
+  <span>Nouvelle version disponible</span>
+  <button id="maj-bouton" type="button">Mettre à jour</button>
+</div>
+<script src="app.js"></script>
+</body>
+</html>
