@@ -8,6 +8,10 @@ const parCode = new Map(formes.map((f) => [f.code, f]));
 const petits = formes.filter((f) => f.petit);
 const parPlace = [...formes].sort((a, b) => b.r - a.r);
 const [, HAUT, , BAS] = CADRES.monde;
+// Le clavier de l'iPhone change un peu de hauteur pendant la saisie (barre de mots
+// proposés). On dessine donc plus bas que nécessaire et on ignore ces petits écarts :
+// la carte ne doit jamais bouger toute seule pendant qu'on tape.
+const RESERVE = 110;
 const borner = (v, a, b) => Math.min(b, Math.max(a, v));
 const calme = matchMedia('(prefers-reduced-motion: reduce)');
 
@@ -65,7 +69,7 @@ export function creerVue(canvas, { etat, nom, toucher }) {
     ctx.setTransform(e, 0, 0, e, dpr * (l / 2 - v.x * k), dpr * (h / 2 - v.y * k));
     if (hachures.setTransform) hachures.setTransform(new DOMMatrix([1 / e * dpr / 1.5, 0, 0, 1 / e * dpr / 1.5, 0, 0]));
     const bx = l / 2 / k; const by = h / 2 / k;
-    const visible = (f) => f.z[2] > v.x - bx && f.z[0] < v.x + bx && f.z[3] > v.y - by && f.z[1] < v.y + by;
+    const visible = (f) => f.z[2] > v.x - bx && f.z[0] < v.x + bx && f.z[3] > v.y - by && f.z[1] < v.y + by + RESERVE / k;
     const remplir = (e2) => (e2 === 'rate' ? hachures : couleurs[e2]);
     ctx.lineJoin = 'round'; ctx.strokeStyle = couleurs.cote;
     ctx.lineWidth = (k < 0.05 ? 0.5 : 0.9) / k;
@@ -79,7 +83,7 @@ export function creerVue(canvas, { etat, nom, toucher }) {
     // Les ronds encore à trouver passent derrière les autres.
     for (const f of petits.map((p) => [p, etat(p.code)]).filter(([p, s]) => s !== 'hors' && rondVisible(p)).sort((a, b) => (b[1] === 'terre') - (a[1] === 'terre'))) {
       const [x, y] = ecran(...f[0].c);
-      if (x < -r || y < -r || x > l + r || y > h + r) continue;
+      if (x < -r || y < -r || x > l + r || y > h + RESERVE) continue;
       ctx.beginPath(); ctx.arc(x, y, r, 0, 7);
       ctx.fillStyle = couleurs[f[1]]; ctx.fill();
       ctx.lineWidth = f[1] === 'rate' ? 2 : 1.2;
@@ -103,14 +107,14 @@ export function creerVue(canvas, { etat, nom, toucher }) {
     ctx.font = '600 12px system-ui, -apple-system, sans-serif';
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
     const places = [];
-    const ordre = [...parPlace.filter((f) => etat(f.code) === 'rate'), ...parPlace.filter((f) => etat(f.code) === 'trouve')];
+    // Seulement les pays manquants, à la fin : les autres noms gênent la lecture.
+    const ordre = parPlace.filter((f) => etat(f.code) === 'rate');
     for (const f of ordre) {
       const [x0, y0] = ecran(...f.c);
       if (x0 < 0 || y0 < 0 || x0 > l || y0 > h) continue;
       const texte = nom(f.code); const large = ctx.measureText(texte).width / 2;
       const x = borner(x0, large + 3, Math.max(large + 3, l - large - 3));
       const rond = rondVisible(f);
-      if (etat(f.code) === 'trouve' && (rond ? v.k < 0.3 : large > f.r * 2 * v.k * 1.5)) continue;
       const y = rond ? y0 + r + 9 : y0;
       if (places.some((p) => Math.abs(p.x - x) < p.large + large + 4 && Math.abs(p.y - y) < 15)) continue;
       places.push({ x, y, large });
@@ -191,15 +195,18 @@ export function creerVue(canvas, { etat, nom, toucher }) {
     zoomer(Math.exp(-borner(e.deltaY, -60, 60) * (e.ctrlKey ? 0.012 : 0.004)), ...lieu(e));
   }, { passive: false });
 
-  new ResizeObserver(() => {
-    l = canvas.clientWidth; h = canvas.clientHeight; dpr = Math.min(2, devicePixelRatio || 1);
-    canvas.width = Math.round(l * dpr); canvas.height = Math.round(h * dpr);
-    if (!l || !h) return;
+  function mesurer(exact) {
+    const nl = canvas.parentElement.clientWidth; const nh = canvas.parentElement.clientHeight;
+    if (!nl || !nh || (nl === l && (nh === h || (!exact && Math.abs(nh - h) <= RESERVE)))) return;
+    l = nl; h = nh; dpr = Math.min(2, devicePixelRatio || 1);
+    canvas.style.height = `${h + RESERVE}px`;
+    canvas.width = Math.round(l * dpr); canvas.height = Math.round((h + RESERVE) * dpr);
     trajet = null;
     if (!bouge) Object.assign(v, vueDuCadre(cadre));
     limiter();
     cancelAnimationFrame(demande); demande = 0; dessiner(performance.now());
-  }).observe(canvas);
+  }
+  new ResizeObserver(() => mesurer(false)).observe(canvas.parentElement);
   matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { lireCouleurs(); redessiner(); });
   lireCouleurs();
 
@@ -207,16 +214,15 @@ export function creerVue(canvas, { etat, nom, toucher }) {
     redessiner,
     zoomer,
     cadrer(nouveau, anime = true) {
+      mesurer(true);
       cadre = nouveau; bouge = false;
       if (!l || !h) return;
       if (anime) aller(vueDuCadre(cadre)); else { trajet = null; Object.assign(v, vueDuCadre(cadre)); limiter(); redessiner(); }
     },
     recadrer() { this.cadrer(cadre); },
-    // Petit cercle à l'endroit trouvé ; la carte glisse si le pays est hors de l'écran.
+    // Petit cercle à l'endroit trouvé. La carte, elle, reste où elle est.
     signaler(code) {
       eclat = { code, debut: performance.now() };
-      const f = parCode.get(code); const [x, y] = ecran(...f.c);
-      if (x < 10 || y < 10 || x > l - 10 || y > h - 10) { bouge = true; aller({ x: f.c[0], y: f.c[1], k: v.k }); }
       redessiner();
     },
     montrer(code) {

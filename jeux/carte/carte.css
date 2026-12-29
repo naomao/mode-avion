@@ -46,7 +46,7 @@ body.en-jeu { position: fixed; inset: 0; padding: 0; min-height: 0; overflow: hi
 #jeu.une-ligne .chrono { order: 3; margin-left: 0; }
 #jeu.une-ligne #message { left: .5rem; transform: none; }
 #cadre { position: relative; flex: 1 1 0; min-height: 0; overflow: hidden; background: var(--mer); }
-#carte { display: block; width: 100%; height: 100%; touch-action: none; cursor: grab; -webkit-user-select: none; user-select: none; }
+#carte { display: block; width: 100%; touch-action: none; cursor: grab; -webkit-user-select: none; user-select: none; }
 #message {
   position: absolute; top: .5rem; left: 50%; transform: translateX(-50%); width: max-content; max-width: 92%;
   margin: 0; padding: .3rem .8rem; border-radius: 1rem; background: var(--carte); border: 1px solid var(--trait);

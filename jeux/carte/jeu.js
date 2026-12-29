@@ -291,6 +291,7 @@ addEventListener('pagehide', mettreEnPause);
 const fenetre = window.visualViewport;
 function ajuster() {
   if (!partie) return;
+  if (scrollY) scrollTo(0, 0); // Safari fait parfois glisser la page sous le clavier
   const h = fenetre ? fenetre.height : innerHeight;
   $('jeu').style.height = `${h}px`;
   $('jeu').style.top = `${fenetre ? fenetre.offsetTop : 0}px`;
