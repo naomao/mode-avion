@@ -16,4 +16,5 @@ export const JEUX = [
   { id: 'perle-rare', categorie: 'geographie', nom: 'La perle rare', texte: 'Sept questions ouvertes, une réponse chacune : plus elle est rare, plus tu marques. À taper.', dossier: 'jeux/perle-rare/' },
   { id: 'sudoku', categorie: 'casse-tetes', nom: 'Le sudoku', texte: 'Quatre niveaux, avec des notes. Toujours une seule solution, sans jamais deviner.', dossier: 'jeux/sudoku/' },
   { id: 'familles', categorie: 'mots', nom: 'Les quatre familles', texte: 'Seize mots, quatre familles cachées, et des pièges. Sans clavier.', dossier: 'jeux/familles/' },
+  { id: 'mot-mystere', categorie: 'mots', nom: 'Le mot mystère', texte: 'Un mot de 5 ou 6 lettres à trouver en six essais. À toucher ou à taper.', dossier: 'jeux/mot-mystere/' },
 ];

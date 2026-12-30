@@ -1,0 +1,60 @@
+:root { --jaune: #f3dc95; --sur-jaune: #1c2128; --pale: #6b717c; }
+@media (prefers-color-scheme: dark) { :root { --jaune: #d9b95a; --sur-jaune: #14181e; --pale: #8d95a3; } }
+#jeu button { touch-action: manipulation; }
+#actions { display: grid; gap: .6rem; }
+#actions button { padding: .6rem 1rem; }
+#legende { list-style: none; margin: 0 0 1rem; padding: 0; display: grid; gap: .5rem; }
+#legende li { display: flex; align-items: center; gap: .75rem; line-height: 1.35; }
+#legende .case { flex: none; width: 2.5rem; height: 2.5rem; font-size: 1.25rem; }
+.sources { margin-top: 2rem; }
+.sources a, #definition { color: var(--accent); }
+.barres { display: grid; grid-template-columns: auto 1fr; gap: .35rem .75rem; align-items: center; }
+.barre {
+  width: calc(2rem + (100% - 2rem) * var(--p)); padding: 0 .5rem; border-radius: .3rem; text-align: right; font-weight: 600;
+  background: var(--accent); color: var(--sur-accent);
+}
+
+/* L'état d'une lettre se lit aussi à la forme : carré plein, rond, ou lettre pâle. */
+.case { display: grid; place-items: center; border: 2px solid var(--trait); border-radius: .4rem; background: var(--carte); font-weight: 700; line-height: 1; }
+.case.pleine { border-color: var(--doux); }
+.case.ici { border-color: var(--accent); }
+.case.bien { background: var(--accent); border-color: var(--accent); color: var(--sur-accent); }
+.case.mal { background: var(--jaune); border-color: var(--jaune); color: var(--sur-jaune); border-radius: 50%; }
+.case.non { background: transparent; color: var(--pale); font-weight: 500; }
+
+#plateau {
+  flex: 1 1 0; min-height: 0; width: 100%; max-width: 36rem; margin: 0 auto;
+  padding: .25rem .4rem calc(env(safe-area-inset-bottom) + .6rem); display: flex; flex-direction: column; gap: .4rem;
+}
+#vue { flex: 1 1 0; min-height: 0; display: grid; place-items: center; container-type: size; }
+#grille { --c: min(3.9rem, calc((100cqh - 2rem) / 6), calc((100cqw - 2rem) / var(--n))); display: grid; gap: .35rem; }
+.ligne { display: grid; grid-template-columns: repeat(var(--n), var(--c)); grid-auto-rows: var(--c); gap: .35rem; }
+#grille .case { font-size: calc(var(--c) * .55); }
+
+#cote { flex: none; max-height: 60%; overflow-y: auto; }
+#info { margin: 0 0 .3rem; min-height: 1.6em; text-align: center; }
+#clavier { display: grid; gap: .4rem; }
+.rang { display: flex; gap: .25rem; }
+.rang button {
+  flex: 1 1 0; min-width: 0; min-height: 52px; padding: 0; font-size: 1.2rem; -webkit-user-select: none; user-select: none;
+  background: var(--carte); color: var(--texte); border: 1px solid var(--doux);
+}
+.rang .bien { background: var(--accent); color: var(--sur-accent); border-color: var(--accent); }
+.rang .mal { background: var(--jaune); color: var(--sur-jaune); border-color: var(--jaune); border-radius: 50%; }
+.rang .non { background: transparent; color: var(--pale); border-color: var(--trait); font-weight: 400; }
+#clavier #valider { flex-grow: 2.4; font-size: 1rem; background: var(--accent); color: var(--sur-accent); border: 0; }
+#clavier #effacer { flex-grow: 1.6; }
+#cote #fin { max-height: none; border: 0; padding: .5rem .25rem; }
+#cote #fin #reponse { font-size: 1.2rem; color: var(--texte); }
+#cote #fin-boutons { margin-bottom: .75rem; }
+
+/* Écran large (console, Mac, iPhone couché) : grille à gauche, clavier à droite. */
+@media (orientation: landscape) {
+  #plateau { flex-direction: row; max-width: 68rem; gap: 1.25rem; }
+  #cote { flex: 0 1 30rem; align-self: center; max-height: 100%; }
+}
+@media (orientation: landscape) and (max-height: 480px) {
+  #jeu header { padding: .3rem .75rem; }
+  #plateau { padding-top: 0; gap: .8rem; }
+  .rang button { min-height: 46px; }
+}

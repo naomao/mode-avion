@@ -2,7 +2,7 @@
 
 // À CHANGER à chaque mise en ligne : c'est ce qui déclenche
 // le message « Nouvelle version disponible ».
-const VERSION = '0.13.0';
+const VERSION = '0.14.0';
 
 // Tous les fichiers à garder dans l'appareil.
 const FICHIERS = [
@@ -51,6 +51,10 @@ const FICHIERS = [
   'jeux/familles/style.css',
   'jeux/familles/grilles.js',
   'jeux/familles/jeu.js',
+  'jeux/mot-mystere/',
+  'jeux/mot-mystere/style.css',
+  'jeux/mot-mystere/mots.js',
+  'jeux/mot-mystere/jeu.js',
   'jeux/sudoku/',
   'jeux/sudoku/style.css',
   'jeux/sudoku/moteur.js',
