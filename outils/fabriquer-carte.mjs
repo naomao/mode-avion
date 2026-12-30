@@ -10,7 +10,7 @@ const ici = new URL('..', import.meta.url);
 const lire = (f) => readFileSync(new URL(f, ici), 'utf8');
 const { PAYS, REGIONS, CONTINENTS } = await import('data:text/javascript,' + encodeURIComponent(lire('donnees/pays.js')));
 const requis = createRequire(resolve(process.argv[2], 'x.js'));
-const { geoArea, geoPath } = requis('d3-geo');
+const { geoArea, geoPath, geoContains } = requis('d3-geo');
 const { geoMiller, geoProject } = requis('d3-geo-projection');
 const { feature, merge } = requis('topojson-client');
 const { topology } = requis('topojson-server');
@@ -63,10 +63,19 @@ for (const g of atlas.objects.countries.geometries) {
   if (cle === '_undefined') throw new Error('Territoire sans nom français : ' + nom);
   groupes.set(cle, [...(groupes.get(cle) || []), g]);
 }
+const morceaux = new Map([...groupes].map(([cle, geos]) => {
+  const g = geos.length > 1 ? merge(atlas, geos) : feature(atlas, geos[0]).geometry;
+  return [cle, g.type === 'Polygon' ? [g.coordinates] : g.coordinates];
+}));
+// L'ONU compte la Crimée en Ukraine, Natural Earth la dessine en Russie.
+const crimee = morceaux.get('RU').filter((p) => geoContains({ type: 'Polygon', coordinates: p }, [34.2, 45.2]));
+if (crimee.length !== 1) throw new Error('Crimée introuvable');
+morceaux.set('RU', morceaux.get('RU').filter((p) => p !== crimee[0]));
+morceaux.get('UA').push(crimee[0]);
 const aires = {};
 const objets = {};
-for (const [cle, geos] of groupes) {
-  const f = geos.length > 1 ? merge(atlas, geos) : feature(atlas, geos[0]).geometry;
+for (const [cle, coordinates] of morceaux) {
+  const f = coordinates.length > 1 ? { type: 'MultiPolygon', coordinates } : { type: 'Polygon', coordinates: coordinates[0] };
   aires[cle] = geoArea(f) * 6371 ** 2;
   objets[cle] = geoProject(f, projection);
 }

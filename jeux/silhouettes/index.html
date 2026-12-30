@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#f4f1ea" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#171b22" media="(prefers-color-scheme: dark)">
+<title>Les silhouettes</title>
+<link rel="manifest" href="../../manifest.webmanifest">
+<link rel="icon" href="../../icon-192.png">
+<link rel="apple-touch-icon" href="../../icon-180.png">
+<link rel="stylesheet" href="../../style.css">
+<link rel="stylesheet" href="../../commun/carte.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main id="menu">
+  <a class="retour" href="../../">← Tous les jeux</a>
+  <h1>Les silhouettes</h1>
+  <p class="intro">Choisis où jouer, comment répondre et la longueur, puis un mode.</p>
+  <div id="terrains" class="puces" role="group" aria-label="Où jouer"></div>
+  <div id="regions" class="puces" role="group" aria-label="Région"></div>
+  <div class="reglages">
+    <div id="reponse" class="puces" role="group" aria-label="Comment répondre"></div>
+    <div id="longueur" class="puces" role="group" aria-label="Longueur"></div>
+  </div>
+  <p id="longueur-texte" class="sources"></p>
+  <div id="modes" class="grille"></div>
+  <div id="erreurs"></div>
+  <label class="reglage"><input id="chrono-oui" type="checkbox"> Afficher le chronomètre</label>
+  <p class="sources">Le nord est en haut et chaque pays remplit l'image : la taille ne veut rien dire. Les îles lointaines et l'outre-mer ne sont pas dessinés, ni l'Alaska. Douze pays impossibles à reconnaître, comme Monaco ou les Maldives, n'y sont pas. Formes : Natural Earth. Frontières : world-countries (licence ODbL).</p>
+</main>
+
+<div id="jeu" hidden>
+  <header>
+    <button id="pause" class="discret" type="button">Pause</button>
+    <span id="compteur" class="compteur"></span>
+    <span id="chrono" class="chrono"></span>
+  </header>
+
+  <section id="quiz">
+    <h2 id="demande"></h2>
+    <input id="champ" type="text" placeholder="Nom du pays" aria-label="Nom du pays" enterkeyhint="done" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" hidden>
+    <div id="vue"></div>
+    <div id="bas">
+      <div id="reponses"></div>
+      <div id="pied">
+        <div id="vrai"></div>
+        <p id="retour" role="status"></p>
+        <button id="passe" type="button" class="discret" hidden>Je passe</button>
+        <button id="suite" type="button">Suite</button>
+      </div>
+    </div>
+  </section>
+
+  <section id="fin" hidden>
+    <h2 id="score"></h2>
+    <p id="commentaire"></p>
+    <div id="fin-boutons" class="boutons"></div>
+    <p id="rates-titre"></p>
+    <ul id="fin-rates"></ul>
+  </section>
+
+  <div id="panneau" hidden>
+    <div role="dialog" aria-modal="true" aria-labelledby="panneau-titre">
+      <h2 id="panneau-titre">Pause</h2>
+      <p id="panneau-texte"></p>
+      <button id="reprendre" type="button">Reprendre</button>
+      <button id="quitter" type="button" class="discret">Garder pour plus tard</button>
+      <button id="abandonner" type="button" class="discret">J'abandonne cette partie</button>
+    </div>
+  </div>
+</div>
+<script type="module" src="jeu.js"></script>
+</body>
+</html>
