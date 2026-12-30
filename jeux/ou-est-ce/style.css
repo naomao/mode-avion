@@ -1,0 +1,35 @@
+/* Hauteur fixe : la carte ne doit pas bouger quand le message change. */
+#jeu #question { gap: .35rem .75rem; }
+/* Les boutons sont hors de la carte : dessus, ils cachaient des pays. */
+.outils { display: flex; gap: .4rem; margin-left: auto; }
+.outils button { width: 44px; padding: 0; font-size: 1.3rem; line-height: 1; }
+.chrono { margin-left: 0; }
+#compteur { white-space: nowrap; }
+#aide { white-space: nowrap; }
+#nom { flex: 1 0 100%; margin: 0; font-size: 1.6rem; line-height: 2.2rem; height: 2.2rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#nom.long { font-size: 1.2rem; }
+#retour { flex: 1 1 0; min-width: 0; margin: 0; height: 2.8rem; line-height: 1.4rem; color: var(--doux); overflow: hidden; }
+#retour.bon { color: var(--trouve); font-weight: 600; }
+#retour.faux { color: var(--texte); font-weight: 600; }
+
+/* Écran large et peu haut (console, iPhone couché) : la question passe à gauche. */
+@media (orientation: landscape) and (max-height: 560px) and (min-aspect-ratio: 3/2) {
+  #jeu { flex-direction: row; }
+  #jeu #question { width: 12.5rem; flex: none; display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: auto auto auto 1fr auto auto; align-items: start; }
+  #compteur { justify-self: end; align-self: center; font-size: 1.1rem; }
+  .chrono, #nom, #retour, #aide, .outils { grid-column: 1 / -1; }
+  #nom, #nom.long { height: auto; font-size: 1.35rem; line-height: 1.6rem; white-space: normal; grid-row: 3; }
+  .chrono { justify-self: end; grid-row: 2; }
+  #retour { height: auto; font-size: .95rem; grid-row: 4; }
+  #aide { grid-row: 5; }
+  .outils { margin: 0 0 env(safe-area-inset-bottom); grid-row: 6; }
+  .outils button { flex: 1; }
+  #plus, #moins { display: inline-block; }
+  #fin { width: 20rem; max-width: 50%; flex: none; max-height: none; border-top: 0; border-left: 1px solid var(--trait); }
+}
+/* Petit écran presque carré (écran du bas de la console). */
+@media (max-height: 480px) and (max-aspect-ratio: 3/2) {
+  #jeu #question { padding: .3rem .6rem; gap: .1rem .6rem; }
+  #nom, #nom.long { font-size: 1.15rem; line-height: 1.6rem; height: 1.6rem; }
+  #retour { height: 2.6rem; font-size: .9rem; line-height: 1.3rem; }
+}

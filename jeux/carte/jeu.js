@@ -1,19 +1,13 @@
-import { PAYS, CONTINENTS, REGIONS } from '../../donnees/pays.js';
+import { CONTINENTS, REGIONS } from '../../donnees/pays.js';
 import { aLOreille, simplifier, trouver, suitesPossibles } from '../../donnees/noms.js';
 import { CADRES } from '../../donnees/carte.js';
 import { lire, ecrire } from '../../commun/sauvegarde.js';
-import { creerVue, cadreAutour } from './vue.js';
+import { creerVue, cadreAutour } from '../../commun/vue-carte.js';
+import { TERRAINS, pays, score, duree } from '../../commun/terrains.js';
 
 const ATTENTE = 900; // temps laissé pour finir « Nigeria » après « Niger »
 const LOT_ERREURS = 20;
 const $ = (id) => document.getElementById(id);
-const pays = new Map(PAYS.map((p) => [p.code, p]));
-
-const TERRAINS = new Map([['monde', { nom: 'Monde entier', codes: PAYS.map((p) => p.code) }]]);
-for (const [id, nom] of Object.entries(CONTINENTS)) TERRAINS.set(id, { nom, codes: PAYS.filter((p) => p.continent === id).map((p) => p.code) });
-for (const [id, r] of Object.entries(REGIONS)) {
-  if (!TERRAINS.has(id)) TERRAINS.set(id, { nom: r.nom, codes: PAYS.filter((p) => p.region === id).map((p) => p.code) });
-}
 
 // parties : parties en cours ; records : par terrain ; erreurs : code → nombre de fois à retrouver
 const sauvegarde = { parties: {}, records: {}, erreurs: {}, chrono: true, ...lire('carte', {}) };
@@ -23,12 +17,6 @@ let finie = false; let enPause = false; let depuis = 0;
 let dernier = null; let frappe = 0; let attente = 0; let effacer = 0; let cacher = 0;
 
 const nomPartie = (id) => (id === 'erreurs' ? 'Mes erreurs' : TERRAINS.get(id).nom);
-const score = (n, total) => `${n} / ${total}`;
-function duree(ms) {
-  const s = Math.floor(ms / 1000); const h = Math.floor(s / 3600);
-  const deux = (n) => String(n).padStart(2, '0');
-  return h ? `${h}:${deux(Math.floor(s / 60) % 60)}:${deux(s % 60)}` : `${Math.floor(s / 60)}:${deux(s % 60)}`;
-}
 
 /* ---------- Sauvegarde ---------- */
 

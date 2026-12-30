@@ -2,7 +2,7 @@
 
 // À CHANGER à chaque mise en ligne : c'est ce qui déclenche
 // le message « Nouvelle version disponible ».
-const VERSION = '0.2.2';
+const VERSION = '0.3.0';
 
 // Tous les fichiers à garder dans l'appareil.
 const FICHIERS = [
@@ -14,14 +14,18 @@ const FICHIERS = [
   'icon-192.png',
   'icon-512.png',
   'commun/sauvegarde.js',
+  'commun/terrains.js',
+  'commun/vue-carte.js',
+  'commun/carte.css',
   'donnees/pays.js',
   'donnees/noms.js',
   'donnees/carte.js',
   'jeux/liste.js',
   'jeux/carte/',
-  'jeux/carte/carte.css',
-  'jeux/carte/vue.js',
   'jeux/carte/jeu.js',
+  'jeux/ou-est-ce/',
+  'jeux/ou-est-ce/style.css',
+  'jeux/ou-est-ce/jeu.js',
 ];
 
 const PREFIXE = 'mode-avion-';

@@ -1,5 +1,8 @@
-// Dessin de la carte et gestes. Ne connaît rien aux règles du jeu.
-import { FORMES, CADRES, LARGEUR } from '../../donnees/carte.js';
+// Dessin de la carte et gestes, pour tous les jeux de carte. Ne connaît rien aux règles.
+// etat(code) : 'hors', 'terre', 'trouve', 'cible', 'revoir' (hachuré) ou 'rate' (hachuré, avec le nom).
+// toucher(code) : pays touché. Avec precis : true, toucher reçoit plutôt le résultat de autour(),
+// et le double toucher ne zoome plus (il compterait comme une réponse).
+import { FORMES, CADRES, LARGEUR } from '../donnees/carte.js';
 
 const ZOOM_MAX = 4;
 const MARGE = 500; // un peu de mer de chaque côté, sinon les Samoa touchent le bord
@@ -15,13 +18,13 @@ const RESERVE = 110;
 const borner = (v, a, b) => Math.min(b, Math.max(a, v));
 const calme = matchMedia('(prefers-reduced-motion: reduce)');
 
-export function creerVue(canvas, { etat, nom, toucher }) {
+export function creerVue(canvas, { etat, nom, toucher, precis = false }) {
   const ctx = canvas.getContext('2d');
   let l = 0; let h = 0; let dpr = 1;
   const v = { x: LARGEUR / 2, y: 10000, k: 0.02 };
   let cadre = CADRES.monde; let bouge = false;
   let couleurs = {}; let hachures = null;
-  let demande = 0; let eclat = null; let trajet = null;
+  let demande = 0; let eclat = null; let trajet = null; let balise = null;
 
   function lireCouleurs() {
     const s = getComputedStyle(document.documentElement);
@@ -70,7 +73,7 @@ export function creerVue(canvas, { etat, nom, toucher }) {
     if (hachures.setTransform) hachures.setTransform(new DOMMatrix([1 / e * dpr / 1.5, 0, 0, 1 / e * dpr / 1.5, 0, 0]));
     const bx = l / 2 / k; const by = h / 2 / k;
     const visible = (f) => f.z[2] > v.x - bx && f.z[0] < v.x + bx && f.z[3] > v.y - by && f.z[1] < v.y + by + RESERVE / k;
-    const remplir = (e2) => (e2 === 'rate' ? hachures : couleurs[e2]);
+    const remplir = (e2) => (e2 === 'rate' || e2 === 'revoir' ? hachures : couleurs[e2]);
     ctx.lineJoin = 'round'; ctx.strokeStyle = couleurs.cote;
     ctx.lineWidth = (k < 0.05 ? 0.5 : 0.9) / k;
     for (const f of formes) {
@@ -85,9 +88,10 @@ export function creerVue(canvas, { etat, nom, toucher }) {
       const [x, y] = ecran(...f[0].c);
       if (x < -r || y < -r || x > l + r || y > h + RESERVE) continue;
       ctx.beginPath(); ctx.arc(x, y, r, 0, 7);
-      ctx.fillStyle = couleurs[f[1]]; ctx.fill();
-      ctx.lineWidth = f[1] === 'rate' ? 2 : 1.2;
-      ctx.strokeStyle = f[1] === 'rate' ? couleurs['rate-trait'] : couleurs.nom; ctx.stroke();
+      const manque = f[1] === 'rate' || f[1] === 'revoir';
+      ctx.fillStyle = couleurs[manque ? 'rate' : f[1]]; ctx.fill();
+      ctx.lineWidth = manque ? 2 : 1.2;
+      ctx.strokeStyle = manque ? couleurs['rate-trait'] : couleurs.nom; ctx.stroke();
     }
     ecrireNoms(r);
     if (eclat) {
@@ -100,6 +104,15 @@ export function creerVue(canvas, { etat, nom, toucher }) {
         ctx.lineWidth = 3; ctx.strokeStyle = couleurs.trouve; ctx.stroke(); ctx.globalAlpha = 1;
         redessiner();
       }
+    }
+    if (balise) {
+      const [x, y] = ecran(...parCode.get(balise).c);
+      const p = calme.matches ? 0.4 : (t % 1300) / 1300;
+      for (const [trait, couleur] of [[6, couleurs.halo], [3, couleurs.nom]]) {
+        ctx.beginPath(); ctx.arc(x, y, 14 + 18 * p, 0, 7);
+        ctx.lineWidth = trait; ctx.strokeStyle = couleur; ctx.stroke();
+      }
+      if (!calme.matches) redessiner();
     }
   }
 
@@ -147,6 +160,43 @@ export function creerVue(canvas, { etat, nom, toucher }) {
     return proche && proche[0] < 24 ? proche[1] : null;
   }
 
+  // Pour les jeux où toucher est la réponse. Dit quel pays est touché, et si c'est trop
+  // serré pour un doigt (serre), de combien il faut grossir pour que ce soit net.
+  function autour(px, py) {
+    const { k } = v; const r = rayon();
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    const sous = (qx, qy) => {
+      const x = v.x + (qx - l / 2) / k; const y = v.y + (qy - h / 2) / k;
+      return formes.find((f) => x >= f.z[0] && x <= f.z[2] && y >= f.z[1] && y <= f.z[3] && ctx.isPointInPath(f.fin, x, y));
+    };
+    const dessous = sous(px, py);
+    const voisins = new Set([dessous]);
+    for (let i = 0; i < 8; i++) voisins.add(sous(px + 9 * Math.cos(i * Math.PI / 4), py + 9 * Math.sin(i * Math.PI / 4)));
+    // Un pays de quelques pixels peut passer entre ces points : on regarde aussi les centres.
+    for (const f of formes) {
+      if (f.a * k >= 18 || f.petit) continue;
+      const [x, y] = ecran(...f.c);
+      if (Math.hypot(x - px, y - py) < 12) voisins.add(f);
+    }
+    voisins.delete(undefined);
+    for (const f of voisins) if (f.code.startsWith('_') && f !== dessous) voisins.delete(f);
+    const ronds = petits.filter((f) => rondVisible(f) && etat(f.code) !== 'hors')
+      .map((f) => { const [x, y] = ecran(...f.c); return { f, x, y, d: Math.hypot(x - px, y - py) }; }).sort((a, b) => a.d - b.d);
+    const [proche, second] = ronds;
+    const minces = [...voisins].filter((f) => f !== proche?.f && !rondVisible(f) && etat(f.code) !== 'hors' && f.a * k < 18);
+
+    let code = dessous?.code || null;
+    if (proche && (proche.d <= r + 3 || (!dessous && proche.d < 24))) code = proche.f.code;
+    else if (!code && voisins.size === 1) code = [...voisins][0].code;
+
+    let facteur = 0;
+    if (second && second.d < 16) facteur = 40 / Math.max(5, Math.hypot(proche.x - second.x, proche.y - second.y));
+    else if (proche && dessous && dessous !== proche.f && proche.d > r + 3 && proche.d < 16) facteur = 2.5;
+    if (minces.length && (voisins.size > 1 || (proche && proche.d < 16))) facteur = Math.max(facteur, ...minces.map((f) => 34 / (f.a * k)));
+    const serre = facteur > 0 && k < ZOOM_MAX * 0.9;
+    return { code, dessous: dessous?.code || null, serre, facteur: borner(facteur, 2, 8), x: px, y: py };
+  }
+
   // Un doigt déplace, deux doigts zooment.
   const doigts = new Map(); let depart = null; let dernierTap = 0;
   const lieu = (e) => { const b = canvas.getBoundingClientRect(); return [e.clientX - b.left, e.clientY - b.top]; };
@@ -184,6 +234,7 @@ export function creerVue(canvas, { etat, nom, toucher }) {
     if (!doigts.delete(e.pointerId)) return;
     if (!depart || e.type === 'pointercancel') return;
     const p = depart; depart = null;
+    if (precis) { toucher(autour(...p)); return; }
     if (e.timeStamp - dernierTap < 300) { dernierTap = 0; zoomer(2, ...p); return; }
     dernierTap = e.timeStamp;
     toucher(quelPays(...p));
@@ -217,13 +268,21 @@ export function creerVue(canvas, { etat, nom, toucher }) {
       mesurer(true);
       cadre = nouveau; bouge = false;
       if (!l || !h) return;
-      if (anime) aller(vueDuCadre(cadre)); else { trajet = null; Object.assign(v, vueDuCadre(cadre)); limiter(); redessiner(); }
+      if (anime) aller(vueDuCadre(cadre)); else { trajet = null; eclat = null; Object.assign(v, vueDuCadre(cadre)); limiter(); redessiner(); }
     },
     recadrer() { this.cadrer(cadre); },
     // Petit cercle à l'endroit trouvé. La carte, elle, reste où elle est.
     signaler(code) {
       eclat = { code, debut: performance.now() };
       redessiner();
+    },
+    // Cercle qui reste tant qu'on n'appelle pas baliser(null).
+    baliser(code) { balise = code; redessiner(); },
+    distance(code, x, y) { const [a, b] = ecran(...parCode.get(code).c); return Math.hypot(a - x, b - y); },
+    visible(code) { const [x, y] = ecran(...parCode.get(code).c); return x > 12 && y > 12 && x < l - 12 && y < h - 12; },
+    grossir({ x, y, facteur }) {
+      bouge = true;
+      aller({ x: v.x + (x - l / 2) / v.k, y: v.y + (y - h / 2) / v.k, k: borner(v.k * facteur, kMin(), ZOOM_MAX) });
     },
     montrer(code) {
       const f = parCode.get(code); bouge = true;
