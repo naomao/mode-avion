@@ -12,5 +12,6 @@ export const JEUX = [
   { id: 'capitales', categorie: 'geographie', nom: 'Les capitales', texte: 'Apprends-les par petits groupes, puis teste-toi. À toucher ou à taper.', dossier: 'jeux/capitales/' },
   { id: 'drapeaux', categorie: 'geographie', nom: 'Les drapeaux', texte: 'Entiers, en morceaux, en gros plan, en gris, en couleurs seules, jumeaux ou truqués. À toucher ou à taper.', dossier: 'jeux/drapeaux/' },
   { id: 'silhouettes', categorie: 'geographie', nom: 'Les silhouettes', texte: 'Reconnais un pays à sa forme, seul ou parmi ses voisins, par région. À toucher ou à taper.', dossier: 'jeux/silhouettes/' },
+  { id: 'perle-rare', categorie: 'geographie', nom: 'La perle rare', texte: 'Sept questions ouvertes, une réponse chacune : plus elle est rare, plus tu marques. À taper.', dossier: 'jeux/perle-rare/' },
   { id: 'sudoku', categorie: 'casse-tetes', nom: 'Le sudoku', texte: 'Quatre niveaux, avec des notes. Toujours une seule solution, sans jamais deviner.', dossier: 'jeux/sudoku/' },
 ];
