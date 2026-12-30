@@ -5,7 +5,7 @@ Mes jeux hors ligne : https://naomao.github.io/mode-avion/
 - `jeux/` : un dossier par jeu, et `liste.js` pour les afficher sur l'accueil, par catégorie
 - `commun/` : ce que les jeux partagent (carte, sauvegarde, chronomètre)
 - `donnees/` : les 197 pays, les noms acceptés, la carte, les silhouettes et les drapeaux
-- `outils/` : fabrication de la carte, des silhouettes, des questions sur les drapeaux et de « La perle rare », et des exercices de sudoku, inutile pour jouer
+- `outils/` : fabrication de la carte, des silhouettes, des questions sur les drapeaux et de « La perle rare », et des exercices de sudoku, contrôle des grilles des « Quatre familles », inutile pour jouer
 - `reparer/` : remet la dernière version quand la mise à jour ne vient pas, sans toucher aux records
 - À chaque mise en ligne : changer `VERSION` dans `sw.js` et compléter `FICHIERS`
 

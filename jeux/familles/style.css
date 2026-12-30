@@ -1,0 +1,70 @@
+:root {
+  --f0: #f3dc95; --f1: #bcd9b4; --f2: #b9d3ec; --f3: #dcc6e8; --sur-f: #1c2128;
+}
+@media (prefers-color-scheme: dark) {
+  :root { --f0: #d9b95a; --f1: #86b87c; --f2: #83b0dc; --f3: #bd9bd1; --sur-f: #14181e; }
+}
+#jeu button { touch-action: manipulation; }
+#actions { display: grid; gap: .6rem; }
+#actions button { padding: .6rem 1rem; }
+#bilan { margin: 1rem 0 0; font-weight: 600; }
+#bilan:empty { display: none; }
+#menu #legende { margin: 0 0 .6rem; }
+#liste { display: grid; grid-template-columns: repeat(auto-fill, minmax(3.6rem, 1fr)); gap: .45rem; }
+#liste button {
+  min-height: 52px; padding: 0; display: grid; align-content: center; justify-items: center; line-height: 1.1;
+  background: var(--carte); color: var(--texte); border: 1px solid var(--trait);
+}
+#liste small { min-height: 1.1em; font-size: .9rem; color: var(--doux); }
+#liste .en-cours { border: 2px solid var(--accent); }
+
+#plateau {
+  flex: 1 1 0; min-height: 0; width: 100%; max-width: 40rem; margin: 0 auto;
+  padding: .25rem .5rem calc(env(safe-area-inset-bottom) + .6rem); display: flex; flex-direction: column; gap: .5rem;
+}
+/* Quatre rangées en tout : une famille trouvée prend la place d'une rangée de mots. */
+#vue { flex: 1 1 0; min-height: 0; max-height: 34rem; display: flex; flex-direction: column; gap: .4rem; container-type: inline-size; }
+#trouvees, #mots { display: grid; grid-auto-rows: minmax(0, 1fr); gap: .4rem; min-height: 0; }
+#trouvees { flex: var(--n) 1 0; }
+#mots { flex: var(--n) 1 0; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+#trouvees:empty, #mots:empty { display: none; }
+#mots button {
+  min-width: 0; min-height: 0; padding: 0 2px; display: grid; place-items: center; text-align: center; line-height: 1.15;
+  background: var(--carte); color: var(--texte); border: 1px solid var(--trait); -webkit-user-select: none; user-select: none;
+  /* --l : lettres du plus long morceau du mot, qui doit tenir dans un quart de la largeur. */
+  font-size: min(1.15rem, calc((25cqw - 1rem) / var(--l) / .6)); outline-offset: -3px;
+}
+#mots button[aria-pressed="true"] { background: var(--accent); color: var(--sur-accent); border-color: var(--accent); }
+.famille {
+  min-height: 0; overflow: hidden; padding: .2rem .5rem; border-radius: .5rem; display: grid; align-content: center; text-align: center; line-height: 1.2;
+  color: var(--sur-f); background: var(--f);
+}
+.famille strong { font-size: 1.05rem; }
+.famille.revelee { outline: 2px dashed var(--sur-f); outline-offset: -5px; }
+
+@media (max-width: 350px) { .famille { font-size: .9rem; } .famille strong { font-size: .95rem; } }
+
+#saisie { display: grid; gap: .5rem; }
+#info { margin: 0; min-height: 2.6em; display: grid; place-items: center; text-align: center; line-height: 1.3; }
+#essais { margin: 0; text-align: center; color: var(--doux); }
+#outils { display: grid; grid-template-columns: repeat(3, 1fr); gap: .4rem; }
+#outils button { min-height: 50px; padding: 0 .3rem; }
+#outils button:disabled { opacity: .45; cursor: default; }
+#epuise p { margin: .25rem 0 .75rem; }
+#cote #fin { max-height: none; border: 0; padding: .5rem .25rem; }
+#cote #fin-boutons { margin-top: .6rem; }
+#cote #fin #pieges { margin: 0; color: var(--texte); }
+#cote { max-height: 50%; flex: none; overflow-y: auto; }
+
+/* Écran large (console, Mac, iPhone couché) : mots à gauche, commandes à droite. */
+@media (orientation: landscape) {
+  #plateau { flex-direction: row; max-width: 68rem; gap: 1.25rem; }
+  #vue { align-self: center; height: 100%; }
+  #cote { flex: 0 1 19rem; align-self: center; max-height: 100%; }
+}
+@media (orientation: landscape) and (max-height: 480px) {
+  #jeu header { padding: .3rem .75rem; }
+  #plateau { padding-top: 0; gap: .8rem; }
+  .famille strong { font-size: 1rem; }
+  .famille { font-size: .95rem; }
+}

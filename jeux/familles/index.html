@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#f4f1ea" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#171b22" media="(prefers-color-scheme: dark)">
+<title>Les quatre familles</title>
+<link rel="manifest" href="../../manifest.webmanifest">
+<link rel="icon" href="../../icon-192.png">
+<link rel="apple-touch-icon" href="../../icon-180.png">
+<link rel="stylesheet" href="../../style.css">
+<link rel="stylesheet" href="../../commun/carte.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main id="menu">
+  <a class="retour" href="../../">← Tous les jeux</a>
+  <h1>Les quatre familles</h1>
+  <p class="intro">Seize mots, à ranger en quatre familles de quatre. Attention, certains mots semblent aller dans deux familles. Tu as droit à quatre erreurs par grille.</p>
+  <div id="actions"></div>
+  <p id="bilan"></p>
+  <label class="reglage"><input id="chrono-oui" type="checkbox"> Afficher le chronomètre</label>
+  <h2>Toutes les grilles</h2>
+  <p id="legende" class="sources"></p>
+  <div id="liste"></div>
+</main>
+
+<div id="jeu" hidden>
+  <header>
+    <button id="pause" class="discret" type="button">Pause</button>
+    <span id="compteur" class="compteur"></span>
+    <span id="chrono" class="chrono"></span>
+  </header>
+
+  <section id="plateau">
+    <div id="vue">
+      <div id="trouvees"></div>
+      <div id="mots" role="group" aria-label="Les mots à ranger"></div>
+    </div>
+    <div id="cote">
+      <div id="saisie">
+        <p id="info" role="status"></p>
+        <p id="essais"></p>
+        <div id="outils">
+          <button id="melanger" class="discret" type="button">Mélanger</button>
+          <button id="vider" class="discret" type="button">Effacer</button>
+          <button id="valider" type="button">Valider</button>
+        </div>
+      </div>
+      <div id="epuise" hidden>
+        <p>Tes quatre erreurs sont passées. Tu peux finir la grille quand même, elle sera juste notée « à refaire ».</p>
+        <div class="boutons">
+          <button id="continuer" type="button">Continuer</button>
+          <button id="solution" type="button" class="discret">Voir la solution</button>
+        </div>
+      </div>
+      <div id="fin" hidden>
+        <h2 id="score"></h2>
+        <p id="commentaire"></p>
+        <div id="fin-boutons" class="boutons"></div>
+        <p id="pieges"></p>
+      </div>
+    </div>
+  </section>
+
+  <div id="panneau" hidden>
+    <div role="dialog" aria-modal="true" aria-labelledby="panneau-titre">
+      <h2 id="panneau-titre">Pause</h2>
+      <p id="panneau-texte"></p>
+      <button id="reprendre" type="button">Reprendre</button>
+      <button id="quitter" type="button" class="discret">Garder pour plus tard</button>
+      <button id="abandonner" type="button" class="discret">J'abandonne cette partie</button>
+    </div>
+  </div>
+</div>
+<script type="module" src="jeu.js"></script>
+</body>
+</html>

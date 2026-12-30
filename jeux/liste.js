@@ -4,6 +4,7 @@
 export const CATEGORIES = [
   { id: 'geographie', nom: 'Géographie' },
   { id: 'casse-tetes', nom: 'Casse-têtes' },
+  { id: 'mots', nom: 'Mots' },
 ];
 
 export const JEUX = [
@@ -14,4 +15,5 @@ export const JEUX = [
   { id: 'silhouettes', categorie: 'geographie', nom: 'Les silhouettes', texte: 'Reconnais un pays à sa forme, seul ou parmi ses voisins, par région. À toucher ou à taper.', dossier: 'jeux/silhouettes/' },
   { id: 'perle-rare', categorie: 'geographie', nom: 'La perle rare', texte: 'Sept questions ouvertes, une réponse chacune : plus elle est rare, plus tu marques. À taper.', dossier: 'jeux/perle-rare/' },
   { id: 'sudoku', categorie: 'casse-tetes', nom: 'Le sudoku', texte: 'Quatre niveaux, avec des notes. Toujours une seule solution, sans jamais deviner.', dossier: 'jeux/sudoku/' },
+  { id: 'familles', categorie: 'mots', nom: 'Les quatre familles', texte: 'Seize mots, quatre familles cachées, et des pièges. Sans clavier.', dossier: 'jeux/familles/' },
 ];
