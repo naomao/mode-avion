@@ -2,7 +2,7 @@
 
 // À CHANGER à chaque mise en ligne : c'est ce qui déclenche
 // le message « Nouvelle version disponible ».
-const VERSION = '0.3.0';
+const VERSION = '0.4.0';
 
 // Tous les fichiers à garder dans l'appareil.
 const FICHIERS = [
@@ -26,6 +26,10 @@ const FICHIERS = [
   'jeux/ou-est-ce/',
   'jeux/ou-est-ce/style.css',
   'jeux/ou-est-ce/jeu.js',
+  'jeux/capitales/',
+  'jeux/capitales/style.css',
+  'jeux/capitales/groupes.js',
+  'jeux/capitales/jeu.js',
 ];
 
 const PREFIXE = 'mode-avion-';

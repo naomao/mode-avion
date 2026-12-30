@@ -1,0 +1,64 @@
+.lien { padding: .5rem 0; margin-top: -1rem; background: none; color: var(--accent); font-weight: 400; }
+#continuer { width: 100%; padding: .6rem 1rem; }
+#region h2 { margin: 1.75rem 0 .6rem; font-size: 1.15rem; }
+#region details { margin-top: 1.5rem; }
+#region .grille { grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr)); }
+#menu h2 { margin: 1.75rem 0 .6rem; }
+
+.paires { margin: 0; padding: 0; list-style: none; }
+.paires li { display: grid; grid-template-columns: 1fr 1fr; gap: 0 1rem; padding: .6rem 0; border-bottom: 1px solid var(--trait); line-height: 1.3; overflow-wrap: anywhere; }
+.paires strong { font-size: 1.1rem; }
+.paires small { grid-column: 1 / -1; margin-top: .2rem; color: var(--doux); font-size: .9rem; }
+
+.etape {
+  flex: 1 1 0; min-height: 0; overflow-y: auto; width: 100%; max-width: 40rem; margin: 0 auto;
+  padding: .5rem 1rem calc(env(safe-area-inset-bottom) + 1rem); display: flex; flex-direction: column;
+}
+.etape h2 { margin: 0; font-size: 1.4rem; line-height: 1.25; }
+.consigne { margin: .3rem 0 .8rem; color: var(--doux); }
+#voir-suite { flex: none; margin-top: 1.25rem; }
+
+#relier-message { min-height: 3rem; }
+#colonnes { display: grid; grid-template-columns: 1fr 1fr; gap: .75rem; }
+#colonnes > div { display: grid; grid-auto-rows: 1fr; gap: .5rem; }
+.choix {
+  min-height: 56px; padding: .4rem .7rem; line-height: 1.2; overflow-wrap: anywhere;
+  background: var(--carte); color: var(--texte); border: 1px solid var(--trait);
+}
+.choix.pris { border-color: var(--accent); box-shadow: inset 0 0 0 2px var(--accent); }
+.choix.bon { border-color: var(--trouve); box-shadow: inset 0 0 0 2px var(--trouve); }
+.choix.faux { border-color: var(--rate); box-shadow: inset 0 0 0 2px var(--rate); }
+.choix.fait { opacity: .6; }
+.choix:disabled { cursor: default; }
+/* La place est réservée : rien ne bouge quand le bouton apparaît. */
+#relier-suite, #suite { flex: none; }
+#relier-suite { margin-top: 1rem; }
+.cache { visibility: hidden; }
+
+#question { flex: 1 1 auto; display: grid; align-content: center; text-align: center; padding: .5rem 0; }
+#nom { font-size: 2rem; line-height: 1.2; overflow-wrap: anywhere; }
+#nom.long { font-size: 1.5rem; }
+#reponses { display: grid; grid-template-columns: 1fr 1fr; grid-auto-rows: minmax(64px, 1fr); gap: .6rem; }
+#reponses .choix { font-size: 1.1rem; }
+#pied { display: flex; align-items: center; gap: .75rem; min-height: 6.5rem; }
+#retour { flex: 1; margin: 0; line-height: 1.3; }
+#suite { padding: 0 1.25rem; }
+
+#jeu #fin { flex: 1 1 0; max-height: none; min-height: 0; border-top: 0; width: 100%; max-width: 40rem; margin: 0 auto; }
+
+/* Écran peu haut (console, iPhone couché). */
+@media (max-height: 560px) {
+  #jeu header { padding: .3rem .75rem; }
+  .etape h2 { font-size: 1.15rem; }
+  .consigne { margin: .1rem 0 .4rem; }
+  #nom { font-size: 1.6rem; }
+  #nom.long { font-size: 1.25rem; }
+  #relier-message { min-height: 1.6rem; }
+  #colonnes > div { gap: .35rem; }
+  #colonnes .choix { min-height: 44px; padding: .2rem .6rem; }
+  #reponses { grid-auto-rows: minmax(52px, 1fr); }
+  #pied { min-height: 4.6rem; }
+  #relier-suite, #voir-suite { margin-top: .6rem; }
+  .paires li { padding: .35rem 0; }
+  .etape { max-width: 48rem; }
+}
