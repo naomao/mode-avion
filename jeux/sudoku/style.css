@@ -1,0 +1,78 @@
+:root {
+  --case: #fffdf8; --liee: #ece7da; --meme: #c3d9ec; --choisie: #245a8d; --sur-choisie: #ffffff;
+  --mien: #1d5fa3; --faux: #a83218; --fond-faux: #f8d8cf; --trait-fin: #c4bdae; --trait-fort: #3c434e;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --case: #212732; --liee: #2c3441; --meme: #3c5877; --choisie: #9cc7ee; --sur-choisie: #14202c;
+    --mien: #9cc7ee; --faux: #ffb3a0; --fond-faux: #5a2a20; --trait-fin: #465062; --trait-fort: #a5adba;
+  }
+}
+#niveaux { margin-bottom: .5rem; }
+#niveaux .tuile { justify-content: flex-start; }
+#jeu button { touch-action: manipulation; }
+
+#plateau {
+  flex: 1 1 0; min-height: 0; width: 100%; max-width: 38rem; margin: 0 auto;
+  padding: .25rem .6rem calc(env(safe-area-inset-bottom) + .6rem); display: flex; flex-direction: column; gap: .4rem;
+}
+/* La grille est le plus grand carré qui tient dans la place libre. */
+#vue { flex: 1 1 0; min-height: 0; container-type: size; display: grid; place-items: center; }
+#grille {
+  --cote: min(100cqw, 100cqh); width: var(--cote); height: var(--cote); font-size: calc(var(--cote) / 9 * .6);
+  display: grid; grid-template-columns: repeat(9, minmax(0, 1fr)); grid-template-rows: repeat(9, minmax(0, 1fr));
+  border: 2px solid var(--trait-fort); border-radius: 4px; overflow: hidden; -webkit-user-select: none; user-select: none;
+}
+#grille button {
+  position: relative; display: grid; place-items: center; min-height: 0; min-width: 0; padding: 0; border-radius: 0;
+  border: 0 solid var(--trait-fin); border-width: 0 1px 1px 0; font-size: 1em; line-height: 1; font-weight: 500;
+  color: var(--mien); background: var(--case); font-variant-numeric: tabular-nums; outline-offset: -3px;
+}
+#grille .droite { border-right: 2px solid var(--trait-fort); }
+#grille .bas { border-bottom: 2px solid var(--trait-fort); }
+#grille .bord-d { border-right-width: 0; }
+#grille .bord-b { border-bottom-width: 0; }
+#grille .donnee { color: var(--texte); font-weight: 700; }
+#grille .liee { background: var(--liee); }
+#grille .meme { background: var(--meme); }
+#grille .faux { background: var(--fond-faux); color: var(--faux); text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: .08em; }
+#grille .choisie { background: var(--choisie); color: var(--sur-choisie); }
+#grille .faux.choisie { background: var(--faux); color: var(--fond-faux); }
+#grille .revelee { color: var(--doux); font-weight: 400; font-style: italic; }
+.notes { position: absolute; inset: 4%; display: grid; grid-template: repeat(3, 1fr) / repeat(3, 1fr); place-items: center; font-size: .46em; font-weight: 500; color: var(--doux); }
+.choisie .notes { color: inherit; }
+.notes .vise { color: var(--texte); font-weight: 800; }
+.choisie .notes .vise { color: inherit; }
+
+#saisie { display: grid; gap: .5rem; }
+#info { margin: 0; min-height: 2.6em; display: grid; place-items: center; text-align: center; line-height: 1.3; font-size: 1rem; color: var(--doux); }
+#touches { display: grid; grid-template-columns: repeat(5, 1fr); gap: .4rem; }
+#touches button {
+  min-height: 52px; padding: 0; display: grid; align-content: center; justify-items: center; font-size: 1.5rem; line-height: 1.05;
+  background: var(--carte); color: var(--texte); border: 1px solid var(--trait);
+}
+#touches small { font-size: .8rem; font-weight: 400; color: var(--doux); }
+#touches .complet { opacity: .45; }
+#touches .effacer { font-size: 1rem; }
+.en-notes #touches button:not(.effacer) { border: 2px dashed var(--accent); }
+#outils { display: grid; grid-template-columns: repeat(3, 1fr); gap: .4rem; }
+#outils button { padding: 0 .3rem; }
+#noter[aria-pressed="true"] { background: var(--accent); color: var(--sur-accent); border-color: var(--accent); }
+#annuler:disabled { opacity: .45; cursor: default; }
+
+#cote #fin { max-height: none; border: 0; padding: .75rem .25rem; }
+#cote #fin .boutons { margin-bottom: 0; }
+
+/* Écran large (console, Mac, iPhone couché) : grille à gauche, touches à droite. */
+@media (orientation: landscape) {
+  #plateau { flex-direction: row; max-width: 66rem; gap: 1.25rem; }
+  #cote { flex: 0 1 20rem; align-self: center; max-height: 100%; overflow-y: auto; }
+  #touches { grid-template-columns: repeat(3, 1fr); }
+  #touches .effacer { grid-column: 1 / -1; min-height: 44px; }
+}
+@media (orientation: landscape) and (max-height: 480px) {
+  #jeu header { padding: .3rem .75rem; }
+  #plateau { padding-top: 0; gap: .8rem; }
+  #touches { grid-template-columns: repeat(5, 1fr); }
+  #touches .effacer { grid-column: auto; min-height: 52px; font-size: .85rem; }
+}

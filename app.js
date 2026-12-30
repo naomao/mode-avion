@@ -1,4 +1,4 @@
-import { JEUX } from './jeux/liste.js';
+import { JEUX, CATEGORIES } from './jeux/liste.js';
 import { lire, toutExporter, lireExport, toutImporter } from './commun/sauvegarde.js';
 
 const $ = (id) => document.getElementById(id);
@@ -16,7 +16,7 @@ addEventListener('offline', afficherConnexion);
 afficherConnexion();
 
 function afficherJeux() {
-  $('jeux').replaceChildren(...JEUX.map((j) => {
+  const carte = (j) => {
     const { record, enCours } = lire('resume:' + j.id, {});
     const a = document.createElement('a'); a.href = j.dossier;
     const ligne = (balise, texte, classe = '') => {
@@ -25,6 +25,11 @@ function afficherJeux() {
     a.append(ligne('strong', j.nom), ligne('span', j.texte), ligne('span', record && `Record : ${record}`, 'resume'),
       ligne('span', enCours && `En cours : ${enCours}`, 'resume'));
     return a;
+  };
+  $('jeux').replaceChildren(...CATEGORIES.map(({ id, nom }) => [nom, JEUX.filter((j) => j.categorie === id)]).filter(([, l]) => l.length).flatMap(([nom, liste]) => {
+    const titre = document.createElement('h2'); titre.textContent = nom;
+    const grille = document.createElement('div'); grille.className = 'jeux'; grille.append(...liste.map(carte));
+    return [titre, grille];
   }));
 }
 afficherJeux();

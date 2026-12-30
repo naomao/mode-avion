@@ -27,6 +27,7 @@ h1 { margin: 0; font-size: 2rem; line-height: 1.2; }
 .conseil { margin: .75rem 0 0; color: var(--doux); }
 .conseil:empty { display: none; }
 .surprise { width: 100%; margin: 1.5rem 0 .75rem; }
+#jeux h2 { margin: 1.5rem 0 .6rem; font-size: 1.25rem; line-height: 1.25; }
 .jeux { display: grid; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); gap: .75rem; margin-bottom: 1.75rem; }
 .jeux a {
   display: grid; gap: .3rem; padding: 1.1rem; border-radius: .75rem; text-decoration: none;

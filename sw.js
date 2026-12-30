@@ -2,7 +2,7 @@
 
 // À CHANGER à chaque mise en ligne : c'est ce qui déclenche
 // le message « Nouvelle version disponible ».
-const VERSION = '0.9.0';
+const VERSION = '0.10.0';
 
 // Tous les fichiers à garder dans l'appareil.
 const FICHIERS = [
@@ -14,6 +14,7 @@ const FICHIERS = [
   'icon-192.png',
   'icon-512.png',
   'commun/sauvegarde.js',
+  'commun/temps.js',
   'commun/terrains.js',
   'commun/vue-carte.js',
   'commun/carte.css',
@@ -42,6 +43,10 @@ const FICHIERS = [
   'jeux/silhouettes/style.css',
   'jeux/silhouettes/dessins.js',
   'jeux/silhouettes/jeu.js',
+  'jeux/sudoku/',
+  'jeux/sudoku/style.css',
+  'jeux/sudoku/moteur.js',
+  'jeux/sudoku/jeu.js',
 ];
 
 const PREFIXE = 'mode-avion-';
