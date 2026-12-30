@@ -1,0 +1,3 @@
+EG/s:4 SZ/d:10 SZ/s:14 SZ/c:16:#ffd900 BT/d:13 MT/s:2 MD/d:6 MD/s:9 MD/c:24:#a77b3b ME/s:5 AD/c:93:#fedf00 KG/r LK/s:4
+BZ/s:7 BZ/c:7:#6f6 EC/c:112:#da0010 EC/s:112 BO/d:353 LI/c:18:#002b7f HR/d:2 NZ/d:11
+US/c:4:#fff MM/s:4 KH/d:44 KH/s:44 GT/c:88:#67923d LK/s:7 LK/c:4:#005641 SM/s:47 SM/c:2:#19b6ef HT/s:22 TM/s:124 BN/s:12
