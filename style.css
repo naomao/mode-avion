@@ -35,7 +35,7 @@ h1 { margin: 0; font-size: 2rem; line-height: 1.2; }
 .jeux strong { font-size: 1.2rem; line-height: 1.25; }
 .jeux span { color: var(--doux); }
 .jeux .resume { color: var(--texte); font-weight: 600; }
-.jeux span:empty, #sauvegarde-etat:empty { display: none; }
+.jeux span:empty, #sauvegarde-etat:empty, #chercher-etat:empty { display: none; }
 summary { min-height: 44px; display: flex; align-items: center; color: var(--doux); cursor: pointer; }
 .boutons { display: flex; flex-wrap: wrap; gap: .5rem; }
 dl { margin: 0; }

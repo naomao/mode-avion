@@ -102,8 +102,10 @@ async function verifier() {
 }
 
 let majDemandee = false;
+const direMaj = (texte) => { $('chercher-etat').textContent = texte; };
 function proposerMaj(sw) {
   $('maj').hidden = false;
+  direMaj('Une nouvelle version est prête : touche « Mettre à jour » en bas de l\'écran.');
   $('maj-bouton').onclick = () => {
     majDemandee = true;
     sw.postMessage({ type: 'INSTALLER' });
@@ -133,10 +135,29 @@ async function demarrer() {
     suivre(reg.installing);
     reg.addEventListener('updatefound', () => suivre(reg.installing));
 
-    // Cherche une nouvelle version quand on revient dans l'appli.
-    document.addEventListener('visibilitychange', () => {
+    // Cherche une nouvelle version quand on revient dans l'appli, puis de temps en temps si elle reste ouverte.
+    const chercher = () => {
       if (document.visibilityState === 'visible' && navigator.onLine) reg.update().catch(() => {});
-    });
+    };
+    document.addEventListener('visibilitychange', chercher);
+    addEventListener('pageshow', (e) => { if (e.persisted) chercher(); });
+    addEventListener('online', chercher);
+    setInterval(chercher, 5 * 60 * 1000);
+
+    $('chercher').onclick = async () => {
+      if (!navigator.onLine) { direMaj('Il faut internet pour chercher une mise à jour.'); return; }
+      direMaj('Je cherche…');
+      try {
+        await reg.update();
+        const sw = reg.installing;
+        if (reg.waiting) { proposerMaj(reg.waiting); return; }
+        if (!sw) { direMaj('Tu as déjà la dernière version.'); return; }
+        direMaj('Nouvelle version trouvée, téléchargement en cours…');
+        sw.addEventListener('statechange', () => {
+          if (sw.state === 'redundant') direMaj('Le téléchargement a échoué. Vérifie ta connexion et réessaie.');
+        });
+      } catch { direMaj('La recherche a échoué. Vérifie ta connexion et réessaie.'); }
+    };
   } catch {
     if (!navigator.serviceWorker.controller) {
       afficherEtat(false, 'Pas encore prêt hors ligne', 'Vérifie ta connexion, puis recharge la page.');

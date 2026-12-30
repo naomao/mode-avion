@@ -2,7 +2,7 @@
 
 // À CHANGER à chaque mise en ligne : c'est ce qui déclenche
 // le message « Nouvelle version disponible ».
-const VERSION = '0.5.0';
+const VERSION = '0.5.1';
 
 // Tous les fichiers à garder dans l'appareil.
 const FICHIERS = [
@@ -83,8 +83,12 @@ self.addEventListener('fetch', (e) => {
   if (request.method !== 'GET' || new URL(request.url).origin !== location.origin) return;
   e.respondWith((async () => {
     const cache = await caches.open(CACHE);
-    const copie = await cache.match(request, { ignoreSearch: true }) ||
-      (request.mode === 'navigate' && await cache.match('./'));
-    return copie || fetch(request);
+    const copie = await cache.match(request, { ignoreSearch: true });
+    if (copie) return copie;
+    // Page absente de cette version (jeu plus récent, par exemple) : on renvoie
+    // à l'accueil, qui propose la mise à jour.
+    const accueil = self.registration.scope;
+    if (request.mode === 'navigate' && request.url !== accueil) return Response.redirect(accueil);
+    return fetch(request);
   })());
 });
