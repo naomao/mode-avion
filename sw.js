@@ -2,7 +2,7 @@
 
 // À CHANGER à chaque mise en ligne : c'est ce qui déclenche
 // le message « Nouvelle version disponible ».
-const VERSION = '0.5.1';
+const VERSION = '0.5.2';
 
 // Tous les fichiers à garder dans l'appareil.
 const FICHIERS = [
@@ -44,8 +44,26 @@ const CACHE = PREFIXE + VERSION;
 
 async function enregistrer(fichiers) {
   const cache = await caches.open(CACHE);
-  // « reload » : prendre la vraie dernière version, pas une ancienne copie.
-  await cache.addAll(fichiers.map((f) => new Request(f, { cache: 'reload' })));
+  const reste = [...fichiers];
+  // Six à la fois. Un fichier qui bloque est abandonné puis redemandé : sans ça, la mise à jour attend sans rien dire.
+  await Promise.all(Array.from({ length: 6 }, async () => {
+    while (reste.length) { const f = reste.shift(); await cache.put(f, await telecharger(f)); }
+  }));
+}
+
+async function telecharger(fichier) {
+  for (let essai = 1; ; essai++) {
+    const arret = new AbortController(); const delai = setTimeout(() => arret.abort(), 30000);
+    try {
+      // « reload » : prendre la vraie dernière version, pas une ancienne copie.
+      const reponse = await fetch(fichier, { cache: 'reload', signal: arret.signal });
+      if (!reponse.ok) throw new Error(`${fichier} : ${reponse.status}`);
+      const contenu = await reponse.blob();
+      return new Response(contenu, { headers: { 'content-type': reponse.headers.get('content-type') } });
+    } catch (e) {
+      if (essai === 3) throw e;
+    } finally { clearTimeout(delai); }
+  }
 }
 
 async function manquants() {
@@ -88,6 +106,7 @@ self.addEventListener('fetch', (e) => {
     // Page absente de cette version (jeu plus récent, par exemple) : on renvoie
     // à l'accueil, qui propose la mise à jour.
     const accueil = self.registration.scope;
+    if (request.url.startsWith(`${accueil}reparer/`)) return fetch(request);
     if (request.mode === 'navigate' && request.url !== accueil) return Response.redirect(accueil);
     return fetch(request);
   })());

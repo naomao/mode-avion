@@ -103,13 +103,17 @@ async function verifier() {
 
 let majDemandee = false;
 const direMaj = (texte) => { $('chercher-etat').textContent = texte; };
+// Le bandeau du bas : téléchargement en cours, échec, ou nouvelle version prête.
+function annoncer(texte, bouton = '', action = null) {
+  $('maj').hidden = false; $('maj-texte').textContent = texte;
+  $('maj-bouton').hidden = !bouton; $('maj-bouton').textContent = bouton; $('maj-bouton').onclick = action;
+}
 function proposerMaj(sw) {
-  $('maj').hidden = false;
   direMaj('Une nouvelle version est prête : touche « Mettre à jour » en bas de l\'écran.');
-  $('maj-bouton').onclick = () => {
+  annoncer('Nouvelle version disponible', 'Mettre à jour', () => {
     majDemandee = true;
     sw.postMessage({ type: 'INSTALLER' });
-  };
+  });
 }
 
 async function demarrer() {
@@ -126,12 +130,18 @@ async function demarrer() {
     const reg = await navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' });
     if (reg.waiting && navigator.serviceWorker.controller) proposerMaj(reg.waiting);
 
-    const suivre = (sw) => sw && sw.addEventListener('statechange', () => {
-      if (sw.state === 'installed' && navigator.serviceWorker.controller) proposerMaj(sw);
-      if (sw.state === 'redundant' && !navigator.serviceWorker.controller) {
-        afficherEtat(false, "L'enregistrement a échoué", 'Vérifie ta connexion, puis recharge la page.');
-      }
-    });
+    const suivre = (sw) => {
+      if (!sw) return;
+      if (navigator.serviceWorker.controller && sw.state === 'installing') annoncer('Nouvelle version : téléchargement en cours…');
+      sw.addEventListener('statechange', () => {
+        if (sw.state === 'installed' && navigator.serviceWorker.controller) proposerMaj(sw);
+        if (sw.state !== 'redundant' || majDemandee || reg.waiting || (reg.installing && reg.installing !== sw)) return;
+        if (navigator.serviceWorker.controller) {
+          annoncer('La nouvelle version n\'a pas pu être téléchargée.', 'Réessayer', () => { location.href = 'reparer/'; });
+          direMaj('Le téléchargement a échoué. Vérifie ta connexion et réessaie.');
+        } else afficherEtat(false, "L'enregistrement a échoué", 'Vérifie ta connexion, puis recharge la page.');
+      });
+    };
     suivre(reg.installing);
     reg.addEventListener('updatefound', () => suivre(reg.installing));
 
@@ -153,9 +163,6 @@ async function demarrer() {
         if (reg.waiting) { proposerMaj(reg.waiting); return; }
         if (!sw) { direMaj('Tu as déjà la dernière version.'); return; }
         direMaj('Nouvelle version trouvée, téléchargement en cours…');
-        sw.addEventListener('statechange', () => {
-          if (sw.state === 'redundant') direMaj('Le téléchargement a échoué. Vérifie ta connexion et réessaie.');
-        });
       } catch { direMaj('La recherche a échoué. Vérifie ta connexion et réessaie.'); }
     };
   } catch {

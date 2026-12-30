@@ -6,6 +6,7 @@ Mes jeux hors ligne : https://naomao.github.io/mode-avion/
 - `commun/` : ce que les jeux partagent (carte, sauvegarde)
 - `donnees/` : les 197 pays, les noms acceptés, la carte et les drapeaux
 - `outils/` : fabrication de la carte et des questions sur les drapeaux, inutile pour jouer
+- `reparer/` : remet la dernière version quand la mise à jour ne vient pas, sans toucher aux records
 - À chaque mise en ligne : changer `VERSION` dans `sw.js` et compléter `FICHIERS`
 
 ## Sources
