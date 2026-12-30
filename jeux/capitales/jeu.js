@@ -1,6 +1,7 @@
 import { CONTINENTS, REGIONS } from '../../donnees/pays.js';
 import { lire, ecrire } from '../../commun/sauvegarde.js';
 import { TERRAINS, pays, score, duree } from '../../commun/terrains.js';
+import { simplifier, chercherPays, chercherCapitale } from '../../donnees/noms.js';
 import { GROUPES, NOTES } from './groupes.js';
 
 const ECART = 3; // une réponse ratée revient après trois autres questions
@@ -8,8 +9,9 @@ const MAX_ERREURS = 15;
 const $ = (id) => document.getElementById(id);
 
 // parties, records, erreurs : comme dans « Où est-ce ? ». appris : « région:numéro » → true
-const sauvegarde = { parties: {}, records: {}, erreurs: {}, appris: {}, chrono: false, ...lire('capitales', {}) };
-// partie : id, etape ('voir', 'relier', 'quiz'), codes, file (questions à poser, la première est en cours),
+const sauvegarde = { parties: {}, records: {}, erreurs: {}, appris: {}, taper: false, chrono: false, ...lire('capitales', {}) };
+// Au clavier, l'identifiant de la partie et du record finit par « :taper ».
+// partie : id, taper, etape ('voir', 'relier', 'quiz'), codes, file (questions à poser, la première est en cours),
 // total, vues (questions déjà posées une fois), rates (ratées la première fois), choix (réponses proposées),
 // relies (pays déjà associés), ordre (capitales mélangées), ms, sansChrono
 // Une question : « c:MA » demande la capitale du Maroc, « p:MA » demande le pays de Rabat.
@@ -29,9 +31,13 @@ const capitale = (code) => pays.get(code).capitale;
 const groupe = (id) => { const [, r, i] = id.split(':'); return { r, i: Number(i), codes: GROUPES[r][i] }; };
 const estGroupe = (id) => id.startsWith('groupe:');
 const nomGroupe = (r, i) => (GROUPES[r].length > 1 ? `${REGIONS[r].nom}, groupe ${i + 1}` : REGIONS[r].nom);
+const avecMode = (id, taper) => (taper ? `${id}:taper` : id);
+const auClavier = (id) => id.endsWith(':taper');
+const terrain = (id) => id.replace(/:taper$/, '');
 const nomPartie = (id) => {
-  if (estGroupe(id)) { const g = groupe(id); return nomGroupe(g.r, g.i); }
-  return id === 'erreurs' ? 'Mes erreurs' : `Test, ${TERRAINS.get(id).nom}`;
+  if (id === 'erreurs') return 'Mes erreurs';
+  const g = estGroupe(id) && groupe(id);
+  return `${g ? nomGroupe(g.r, g.i) : `Test, ${TERRAINS.get(terrain(id)).nom}`}${auClavier(id) ? ', au clavier' : ''}`;
 };
 const cles = Object.entries(GROUPES).flatMap(([r, gs]) => gs.map((_, i) => `${r}:${i}`));
 const apprisDans = (r) => GROUPES[r].filter((_, i) => sauvegarde.appris[`${r}:${i}`]).length;
@@ -56,11 +62,11 @@ function enregistrer() {
   if (partie && !finie) sauvegarde.parties[partie.id] = { ...partie, ms: Math.round(ecoule()), date: Date.now() };
   if (!ecrire('capitales', sauvegarde)) $('retour').textContent = 'Sauvegarde impossible sur cet appareil';
   const n = cles.filter((c) => sauvegarde.appris[c]).length;
-  const sansFaute = Object.keys(REGIONS).filter((r) => sauvegarde.records[r]?.n === TERRAINS.get(r).codes.length).length;
-  const { monde } = sauvegarde.records;
+  const sansFaute = Object.keys(REGIONS).filter((r) => [false, true].some((t) => sauvegarde.records[avecMode(r, t)]?.n === TERRAINS.get(r).codes.length)).length;
+  const { monde, 'monde:taper': mondeTape } = sauvegarde.records;
   const enCours = Object.values(sauvegarde.parties).sort((a, b) => b.date - a.date)[0];
   ecrire('resume:capitales', {
-    record: [monde && `Monde ${score(monde.n, monde.total)}`,
+    record: [mondeTape && `Monde au clavier ${score(mondeTape.n, mondeTape.total)}`, monde && `Monde ${score(monde.n, monde.total)}`,
       sansFaute && `${sansFaute} ${sansFaute > 1 ? 'régions' : 'région'} sans faute sur ${Object.keys(REGIONS).length}`,
       n && `${n} ${n > 1 ? 'groupes appris' : 'groupe appris'} sur ${cles.length}`].filter(Boolean).join(' · '),
     enCours: enCours ? `${nomPartie(enCours.id)}, ${avancement(enCours)}` : '',
@@ -79,12 +85,25 @@ const grille = (...enfants) => { const d = document.createElement('div'); d.clas
 const titre = (t) => { const e = document.createElement('h2'); e.textContent = t; return e; };
 const direRecord = (r) => `${r.n === r.total ? '✓ ' : ''}Record ${score(r.n, r.total)}${r.ms != null ? ` en ${duree(r.ms)}` : ''}`;
 
-function tuileTest(id, texte) {
+function reglerReponse(id, rafraichir) {
+  $(id).replaceChildren(...[[false, 'Je touche'], [true, 'Je tape']].map(([valeur, texte], i) => {
+    const b = document.createElement('button'); b.type = 'button'; b.textContent = texte;
+    b.setAttribute('aria-pressed', String(valeur === sauvegarde.taper));
+    b.onclick = () => {
+      const y = scrollY; sauvegarde.taper = valeur; enregistrer(); rafraichir();
+      scrollTo(0, y); $(id).children[i].focus({ preventScroll: true });
+    };
+    return b;
+  }));
+}
+
+function tuileTest(ou, texte) {
+  const id = avecMode(ou, sauvegarde.taper);
   const cours = sauvegarde.parties[id]; const record = sauvegarde.records[id];
-  let detail = `${TERRAINS.get(id).codes.length} capitales`;
+  let detail = `${TERRAINS.get(ou).codes.length} capitales`;
   if (record) detail = direRecord(record);
   if (cours) detail = `En cours, ${avancement(cours)}`;
-  return tuile(texte, detail, () => tester(id), `large ${cours ? 'en-cours' : ''}`);
+  return tuile(texte, detail, () => tester(ou), `large ${cours ? 'en-cours' : ''}`);
 }
 
 function paires(liste, codes, avecNotes) {
@@ -119,23 +138,25 @@ function prochain(r) {
 function afficherMenu() {
   quitterPartie(); region = null;
   $('chrono-oui').checked = sauvegarde.chrono;
+  reglerReponse('reponse', afficherMenu);
   const enCours = Object.values(sauvegarde.parties).filter((p) => estGroupe(p.id)).sort((a, b) => b.date - a.date)[0];
   const suite = enCours ? groupe(enCours.id) : prochain();
-  $('continuer').textContent = suite ? `Continuer : ${nomGroupe(suite.r, suite.i)}` : 'Une région au hasard';
-  $('continuer').onclick = () => (suite ? apprendre(suite.r, suite.i) : auHasard());
+  const taper = enCours ? Boolean(enCours.taper) : sauvegarde.taper;
+  $('continuer').textContent = suite ? `Continuer : ${enCours ? nomPartie(enCours.id) : nomGroupe(suite.r, suite.i)}` : 'Une région au hasard';
+  $('continuer').onclick = () => (suite ? apprendre(suite.r, suite.i, taper) : auHasard());
   const morceaux = [];
   const erreurs = Object.keys(sauvegarde.erreurs).length; const reprise = sauvegarde.parties.erreurs;
   if (erreurs || reprise) {
     morceaux.push(titre('Rejouer mes erreurs'), grille(tuile(
       reprise ? 'Reprendre mes erreurs' : `${Math.min(erreurs, MAX_ERREURS)} ${erreurs > 1 ? 'capitales' : 'capitale'} à revoir`,
       reprise ? `En cours, ${avancement(reprise)}` : (erreurs > MAX_ERREURS ? `Les plus ratées d'abord, sur ${erreurs}` : 'Ratées pendant les tests'),
-      rejouerErreurs, `large ${reprise ? 'en-cours' : ''}`)));
+      () => rejouerErreurs(), `large ${reprise ? 'en-cours' : ''}`)));
   }
   for (const [id, n] of Object.entries(CONTINENTS)) {
     const siennes = Object.keys(REGIONS).filter((r) => REGIONS[r].continent === id);
     morceaux.push(titre(n), grille(...siennes.map((r) => {
-      const fait = apprisDans(r); const total = GROUPES[r].length; const record = sauvegarde.records[r];
-      const ouverte = sauvegarde.parties[r] || GROUPES[r].some((_, i) => sauvegarde.parties[`groupe:${r}:${i}`]);
+      const fait = apprisDans(r); const total = GROUPES[r].length; const record = sauvegarde.records[avecMode(r, sauvegarde.taper)];
+      const ouverte = sauvegarde.parties[avecMode(r, sauvegarde.taper)] || GROUPES[r].some((_, i) => sauvegarde.parties[avecMode(`groupe:${r}:${i}`, sauvegarde.taper)]);
       const detail = [`${TERRAINS.get(r).codes.length} capitales`, fait && `${fait} / ${total} appris`, record && direRecord(record), ouverte && 'en cours'];
       return tuile(REGIONS[r].nom, detail.filter(Boolean).slice(-2).join(', '), () => afficherRegion(r), ouverte ? 'en-cours' : '');
     }), ...(siennes.length > 1 ? [tuileTest(id, 'Tester tout le continent')] : [])));
@@ -147,11 +168,12 @@ function afficherMenu() {
 
 function afficherRegion(r) {
   quitterPartie(); region = r;
+  reglerReponse('region-reponse', () => afficherRegion(r));
   $('region-nom').textContent = REGIONS[r].nom;
   $('region-choix').replaceChildren(
     titre('Apprendre'),
     grille(...GROUPES[r].map((codes, i) => {
-      const cours = sauvegarde.parties[`groupe:${r}:${i}`]; const su = sauvegarde.appris[`${r}:${i}`];
+      const cours = sauvegarde.parties[avecMode(`groupe:${r}:${i}`, sauvegarde.taper)]; const su = sauvegarde.appris[`${r}:${i}`];
       const t = `${su ? '✓ ' : ''}${GROUPES[r].length > 1 ? `Groupe ${i + 1}` : 'Les capitales'}${cours ? ', en cours' : ''}`;
       return tuile(t, codes.map(nom).join(', '), () => apprendre(r, i), cours ? 'en-cours' : '');
     })),
@@ -163,8 +185,8 @@ function afficherRegion(r) {
 
 /* ---------- Lancer une partie ---------- */
 
-const nouvelle = (id, etape, codes, file) => ({
-  id, etape, codes, file, total: file.length, vues: [], rates: [], choix: null, relies: [], ordre: melanger(codes), ms: 0,
+const nouvelle = (id, taper, etape, codes, file) => ({
+  id, taper, etape, codes, file, total: file.length, vues: [], rates: [], choix: null, relies: [], ordre: melanger(codes), ms: 0,
   sansChrono: estGroupe(id) || !sauvegarde.chrono,
 });
 
@@ -176,20 +198,20 @@ function questionsGroupe(codes) {
 }
 const questionsTest = (codes) => melanger(codes).map((c) => `${Math.random() < 0.5 ? 'c' : 'p'}:${c}`);
 
-function apprendre(r, i) {
+function apprendre(r, i, taper = sauvegarde.taper) {
   region = r;
-  const id = `groupe:${r}:${i}`;
-  ouvrir(sauvegarde.parties[id] || nouvelle(id, 'voir', GROUPES[r][i], questionsGroupe(GROUPES[r][i])));
+  const id = avecMode(`groupe:${r}:${i}`, taper);
+  ouvrir(sauvegarde.parties[id] || nouvelle(id, taper, 'voir', GROUPES[r][i], questionsGroupe(GROUPES[r][i])));
 }
-function tester(id) {
-  region = REGIONS[id] ? id : null;
-  const { codes } = TERRAINS.get(id);
-  ouvrir(sauvegarde.parties[id] || nouvelle(id, 'quiz', codes, questionsTest(codes)));
+function tester(ou, taper = sauvegarde.taper) {
+  region = REGIONS[ou] ? ou : null;
+  const id = avecMode(ou, taper); const { codes } = TERRAINS.get(ou);
+  ouvrir(sauvegarde.parties[id] || nouvelle(id, taper, 'quiz', codes, questionsTest(codes)));
 }
-function rejouerErreurs() {
+function rejouerErreurs(taper = sauvegarde.taper) {
   region = null;
   const codes = Object.keys(sauvegarde.erreurs).sort((a, b) => sauvegarde.erreurs[b] - sauvegarde.erreurs[a]).slice(0, MAX_ERREURS);
-  ouvrir(sauvegarde.parties.erreurs || nouvelle('erreurs', 'quiz', codes, questionsTest(codes)));
+  ouvrir(sauvegarde.parties.erreurs || nouvelle('erreurs', taper, 'quiz', codes, questionsTest(codes)));
 }
 
 function ouvrir(p) {
@@ -199,7 +221,8 @@ function ouvrir(p) {
   finie = false; enPause = false; pris = null;
   $('panneau').hidden = true; $('pause').hidden = false;
   $('chrono').hidden = partie.sansChrono;
-  montrer('jeu');
+  $('quiz').classList.toggle('taper', Boolean(partie.taper)); $('champ').hidden = !partie.taper;
+  montrer('jeu'); scrollTo(0, 0); ajuster();
   afficherEtape();
   depuis = performance.now(); afficherChrono();
   enregistrer();
@@ -211,14 +234,15 @@ function afficherEtape() {
   for (const id of ['voir', 'relier', 'quiz', 'fin']) $(id).hidden = id !== etape;
   $(etape).scrollTop = 0;
   if (etape === 'voir') {
-    $('compteur').textContent = 'Étape 1 / 3';
+    $('compteur').textContent = partie.taper ? 'Étape 1 / 2' : 'Étape 1 / 3';
     $('voir-titre').textContent = nomPartie(partie.id);
     paires($('voir-liste'), partie.codes, true);
   } else if (etape === 'relier') preparerRelier();
-  else if (etape === 'quiz') demander();
+  else if (etape === 'quiz') { demander(); viser(); }
 }
 
-$('voir-suite').onclick = () => { partie.etape = 'relier'; afficherEtape(); enregistrer(); };
+// Au clavier, on passe directement au rappel, sans associer.
+$('voir-suite').onclick = () => { partie.etape = partie.taper ? 'quiz' : 'relier'; afficherEtape(); enregistrer(); };
 
 /* ---------- Associer ---------- */
 
@@ -288,20 +312,23 @@ function demander() {
   clearTimeout(attente); attente = 0; repondu = false; bloquer(500);
   if (!partie.file.length) { terminer(); return; }
   const [sens, code] = partie.file[0].split(':');
-  if (!partie.choix) partie.choix = proposer(code);
+  if (!partie.taper && !partie.choix) partie.choix = proposer(code);
   const texte = sens === 'c' ? nom(code) : capitale(code);
   $('nom').textContent = texte; $('nom').classList.toggle('long', texte.length > 18);
   $('demande').textContent = sens === 'c' ? 'Quelle est sa capitale ?' : 'C\'est la capitale de quel pays ?';
-  $('compteur').textContent = `${estGroupe(partie.id) ? 'Étape 3 / 3 : ' : ''}${score(partie.total - partie.file.length, partie.total)}`;
-  $('reponses').replaceChildren(...partie.choix.map((c) => {
+  $('compteur').textContent = `${estGroupe(partie.id) ? (partie.taper ? 'Étape 2 / 2 : ' : 'Étape 3 / 3 : ') : ''}${score(partie.total - partie.file.length, partie.total)}`;
+  $('champ').value = ''; $('champ').placeholder = sens === 'c' ? 'Capitale' : 'Pays'; $('champ').setAttribute('aria-label', $('champ').placeholder);
+  $('passe').hidden = !partie.taper;
+  $('reponses').replaceChildren(...(partie.taper ? [] : partie.choix).map((c) => {
     const b = bouton(sens === 'c' ? capitale(c) : nom(c), () => repondre(c)); b.dataset.code = c; return b;
   }));
   $('retour').textContent = ''; $('suite').classList.add('cache');
 }
 
-function repondre(choisi) {
+// choisi : code du pays, ou null pour « Je passe ». pause : temps de lecture après une bonne réponse.
+function repondre(choisi, pause = 600, texte = '') {
   if (repondu || enPause || finie) return;
-  repondu = true; bloquer(250);
+  repondu = true; bloquer(250); $('passe').hidden = true;
   const question = partie.file[0]; const code = question.split(':')[1];
   const juste = choisi === code; const premiere = !partie.vues.includes(question);
   if (premiere) {
@@ -323,8 +350,8 @@ function repondre(choisi) {
     else if (b.dataset.code === choisi) { b.classList.add('faux'); b.prepend('✗ '); }
   }
   if (juste) {
-    $('retour').textContent = `✓ ${nom(code)} : ${capitale(code)}`;
-    attente = setTimeout(demander, 600);
+    $('retour').textContent = texte || `✓ ${nom(code)} : ${capitale(code)}`;
+    attente = setTimeout(demander, pause);
   } else {
     $('retour').textContent = `${nom(code)} : ${capitale(code)}. ${NOTES[code] || 'Ça reviendra dans un instant.'}`;
     $('suite').classList.remove('cache');
@@ -334,12 +361,71 @@ function repondre(choisi) {
 $('quiz').addEventListener('click', () => { if (attente && performance.now() >= bloque) demander(); });
 $('suite').onclick = () => { if (repondu && !enPause) demander(); };
 
-// Au clavier du Mac : 1 à 4 pour répondre, Entrée pour la suite.
+/* ---------- Taper la réponse ---------- */
+
+const viser = () => { if (partie?.taper && partie.etape === 'quiz' && !finie && !enPause) $('champ').focus({ preventScroll: true }); };
+const enQuiz = () => partie && !finie && !enPause && partie.etape === 'quiz';
+
+// Tout ce qui est vrai est accepté : Le Cap pour l'Afrique du Sud, la Palestine pour Jérusalem.
+function lireReponse(fini) {
+  const [sens, code] = partie.file[0].split(':'); const texte = $('champ').value;
+  const codes = (sens === 'c' ? chercherCapitale : chercherPays)(texte, fini);
+  const juste = codes.includes(code) || (sens === 'p' && codes.some((c) => accepte(pays.get(c), pays.get(code))));
+  return { sens, code, texte, codes, juste };
+}
+function validerJuste({ sens, code, texte, codes }) {
+  const p = pays.get(code); const s = simplifier(texte);
+  const paire = `${p.fr} : ${p.capitale}`;
+  if (!codes.includes(code)) repondre(code, 2200, `✓ ${nom(codes[0])} va aussi. Ici, c'était : ${nom(code)}`);
+  else if (sens === 'c' && s !== simplifier(p.capitale)) repondre(code, NOTES[code] ? 2600 : 1500, `✓ ${paire}${NOTES[code] ? `. ${NOTES[code]}` : ''}`);
+  else repondre(code, 600, `✓ ${paire}`);
+}
+
+// Dès que la réponse est juste, elle est validée. Entrée sert à proposer autre chose, et compte donc comme une erreur si c'est faux.
+$('champ').addEventListener('input', () => {
+  if (!enQuiz()) return;
+  if (repondu) {
+    // La fin du mot arrive encore : on attend avant de passer à la question suivante.
+    if (attente) { clearTimeout(attente); attente = setTimeout(demander, 700); }
+    return;
+  }
+  const r = lireReponse(false);
+  if (r.juste) validerJuste(r); else $('retour').textContent = '';
+});
+function envoyer() {
+  if (!$('champ').value.trim()) return;
+  const r = lireReponse(true);
+  if (r.juste) validerJuste(r);
+  else if (r.codes.length) repondre(r.codes[0]);
+  else $('retour').textContent = `Je ne connais pas ${r.sens === 'c' ? 'cette capitale' : 'ce pays'}. Vérifie l'orthographe, ou passe.`;
+}
+$('passe').onclick = () => { if (!enPause) { repondre(null); viser(); } };
+// Toucher ces boutons ne doit pas fermer le clavier du téléphone.
+for (const id of ['passe', 'suite']) $(id).addEventListener('mousedown', (e) => { if (partie?.taper) e.preventDefault(); });
+
+// La partie tient au-dessus du clavier du téléphone.
+const fenetre = window.visualViewport;
+function ajuster() {
+  if (!partie) return;
+  if (scrollY) scrollTo(0, 0);
+  const h = fenetre ? fenetre.height : innerHeight;
+  $('jeu').style.height = `${h}px`; $('jeu').style.top = `${fenetre ? fenetre.offsetTop : 0}px`;
+  $('jeu').classList.toggle('court', h < 480);
+}
+if (fenetre) { fenetre.addEventListener('resize', ajuster); fenetre.addEventListener('scroll', ajuster); }
+addEventListener('resize', ajuster);
+
+// Sans saisie, au clavier du Mac : 1 à 4 pour répondre, Entrée pour la suite.
 addEventListener('keydown', (e) => {
-  if (!partie || finie || enPause || partie.etape !== 'quiz' || e.metaKey || e.ctrlKey || e.altKey) return;
-  const b = $('reponses').children[Number(e.key) - 1];
-  if (b && !repondu) b.click();
-  else if (e.key === 'Enter' && repondu && !attente) { e.preventDefault(); demander(); }
+  if (!enQuiz() || e.repeat || e.metaKey || e.ctrlKey || e.altKey) return;
+  if (partie.taper) {
+    if (e.key === 'Enter' && !repondu && !e.isComposing && !(e.target instanceof HTMLButtonElement)) { e.preventDefault(); envoyer(); return; }
+    if (e.key.length === 1 && document.activeElement !== $('champ')) viser();
+  } else {
+    const b = $('reponses').children[Number(e.key) - 1];
+    if (b && !repondu) { b.click(); return; }
+  }
+  if (e.key === 'Enter' && repondu && !attente) { e.preventDefault(); if (performance.now() >= bloque) demander(); }
 });
 
 /* ---------- Chronomètre, pause, fin ---------- */
@@ -353,7 +439,7 @@ setInterval(() => { if (partie && depuis) afficherChrono(); }, 1000);
 
 function mettreEnPause() {
   if (!partie || finie || enPause) return;
-  arreter(); enPause = true; enregistrer();
+  arreter(); enPause = true; enregistrer(); $('champ').blur();
   $('panneau-texte').textContent = `${nomPartie(partie.id)}, ${avancement(partie)}. Ta partie est gardée, même si tu fermes l'appli.`;
   $('panneau').hidden = false;
   $('reprendre').focus({ preventScroll: true });
@@ -362,9 +448,9 @@ function mettreEnPause() {
 function terminer() {
   // Le record compte dès que chaque question a été posée une fois.
   const complet = !partie.file.length || (!estGroupe(partie.id) && partie.vues.length === partie.total);
-  arreter(); finie = true; enPause = false;
+  arreter(); finie = true; enPause = false; $('champ').blur();
   $('panneau').hidden = true; $('pause').hidden = true; $('compteur').textContent = nomPartie(partie.id); $('chrono').hidden = true;
-  const { id } = partie;
+  const { id, taper } = partie;
   delete sauvegarde.parties[id];
   const vues = partie.vues.length; const n = vues - partie.rates.length;
   const ms = partie.sansChrono ? null : Math.round(partie.ms);
@@ -377,9 +463,9 @@ function terminer() {
     sauvegarde.appris[`${r}:${i}`] = true;
     commentaire = `${apprisDans(r)} / ${GROUPES[r].length} ${GROUPES[r].length > 1 ? 'groupes appris' : 'groupe appris'} dans cette région.`;
     const suivant = prochain(r);
-    if (suivant) ajouter(`Groupe ${suivant.i + 1}`, () => apprendre(r, suivant.i));
-    ajouter('Tester toute la région', () => tester(r));
-    ajouter('Refaire ce groupe', () => apprendre(r, i));
+    if (suivant) ajouter(`Groupe ${suivant.i + 1}`, () => apprendre(r, suivant.i, taper));
+    ajouter('Tester toute la région', () => tester(r, taper));
+    ajouter('Refaire ce groupe', () => apprendre(r, i, taper));
   } else {
     if (!complet) commentaire = `Partie arrêtée après ${vues} sur ${partie.codes.length} : elle ne compte pas pour ton record.`;
     else if (id === 'erreurs') commentaire = 'Une capitale quitte tes erreurs quand tu l\'as assez retrouvée du premier coup.';
@@ -390,8 +476,8 @@ function terminer() {
         commentaire = ancien ? `Nouveau record ! Avant : ${score(ancien.n, ancien.total)}${ancien.ms != null ? ` en ${duree(ancien.ms)}` : ''}.` : 'Premier record enregistré.';
       } else commentaire = `Ton record : ${score(ancien.n, ancien.total)}${ancien.ms != null ? ` en ${duree(ancien.ms)}` : ''}.`;
     }
-    if (Object.keys(sauvegarde.erreurs).length) ajouter('Rejouer mes erreurs', () => { delete sauvegarde.parties.erreurs; rejouerErreurs(); });
-    if (id !== 'erreurs') ajouter('Recommencer', () => tester(id));
+    if (Object.keys(sauvegarde.erreurs).length) ajouter('Rejouer mes erreurs', () => { delete sauvegarde.parties.erreurs; rejouerErreurs(taper); });
+    if (id !== 'erreurs') ajouter('Recommencer', () => tester(terrain(id), taper));
   }
   if (region) { const r = region; ajouter('Retour à la région', () => afficherRegion(r)); }
   ajouter('Toutes les régions', afficherMenu);
@@ -409,6 +495,7 @@ $('reprendre').onclick = () => {
   enPause = false; $('panneau').hidden = true; depuis = performance.now();
   // La bonne réponse venait d'être donnée : on passe à la question suivante.
   if (partie.etape === 'quiz' && repondu && $('suite').classList.contains('cache')) demander();
+  viser();
 };
 const revenir = () => (region ? afficherRegion(region) : afficherMenu());
 $('quitter').onclick = revenir;

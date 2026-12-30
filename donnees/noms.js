@@ -64,3 +64,56 @@ export function capitaleJuste(pays, texte) {
   const s = simplifier(texte);
   return [pays.capitale, ...pays.capitalesAcceptees].some((c) => simplifier(c) === s);
 }
+
+/* ---------- Petites fautes ---------- */
+
+// Nombre de lettres en trop, oubliées, remplacées ou échangées avec leur voisine.
+export function ecart(a, b) {
+  let avant = []; let ligne = Array.from({ length: b.length + 1 }, (_, j) => j);
+  for (let i = 1; i <= a.length; i++) {
+    const n = [i];
+    for (let j = 1; j <= b.length; j++) {
+      n[j] = Math.min(ligne[j] + 1, n[j - 1] + 1, ligne[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+      if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) n[j] = Math.min(n[j], avant[j - 2] + 1);
+    }
+    avant = ligne; ligne = n;
+  }
+  return ligne[b.length];
+}
+const tolerance = (n) => (n < 5 ? 0 : n < 9 ? 1 : 2);
+
+// noms : [nom, code du pays]. Rend une fonction qui donne les codes des pays correspondant au
+// texte tapé (plusieurs si la même ville vaut pour deux pays), ou une liste vide.
+// fini : vrai avec Entrée. Sinon le nom est peut-être encore en train d'être tapé, et on attend.
+export function chercheur(noms) {
+  const exact = new Map(); const son = new Map();
+  const ranger = (m, cle, code) => { if (!m.has(cle)) m.set(cle, new Set()); m.get(cle).add(code); };
+  for (const [nom, code] of noms) {
+    ranger(exact, simplifier(nom), code);
+    const o = aLOreille(nom); if (o.length >= 4) ranger(son, o, code);
+  }
+  const tous = [...exact];
+  return (texte, fini = false) => {
+    const s = simplifier(texte);
+    if (!s) return [];
+    if (exact.has(s)) return [...exact.get(s)];
+    const suites = fini ? [] : tous.filter(([cle]) => cle.startsWith(s));
+    const o = son.get(aLOreille(texte));
+    if (o) return suites.some(([, codes]) => [...codes].some((c) => o.has(c))) ? [] : [...o];
+    if (suites.length) return [];
+    let mieux = 3; let trouves = [];
+    for (const [cle, codes] of tous) {
+      const max = s.length < 5 ? 0 : tolerance(cle.length);
+      if (!max || Math.abs(s.length - cle.length) > max) continue;
+      const d = ecart(s, cle);
+      if (d > max || d > mieux) continue;
+      if (d < mieux) { mieux = d; trouves = []; }
+      trouves.push(codes);
+    }
+    // À égalité entre deux noms de pays différents, on ne devine pas.
+    return trouves.length ? [...trouves[0]].filter((c) => trouves.every((t) => t.has(c))) : [];
+  };
+}
+
+export const chercherPays = chercheur(PAYS.flatMap((p) => [p.fr, p.en, ...p.langue, ...p.variantes].map((n) => [n, p.code])));
+export const chercherCapitale = chercheur(PAYS.flatMap((p) => [p.capitale, ...p.capitalesAcceptees].map((n) => [n, p.code])));
