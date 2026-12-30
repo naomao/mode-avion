@@ -2,25 +2,30 @@ import { CONTINENTS } from '../../donnees/pays.js';
 import { lire, ecrire } from '../../commun/sauvegarde.js';
 import { TERRAINS, pays, score, duree } from '../../commun/terrains.js';
 import { adresse, LARGEUR, HAUTEUR } from '../../commun/drapeaux.js';
+import { trouver } from '../../donnees/noms.js';
 import { MORCEAUX, GRIS, TRUCAGES } from './questions.js';
 import { JUMEAUX } from './jumeaux.js';
 
 const MAX = 20;
-const NIVEAUX = 10; const PAS_ZOOM = 1300; const DEPART = 0.09; // zoom : 10 plans, le premier montre 9 % de la largeur
+const NIVEAUX = 10; const PAS_ZOOM = 1300; const PAS_CLAVIER = 2600; const DEPART = 0.09; // zoom : 10 plans, le premier montre 9 % de la largeur
 const $ = (id) => document.getElementById(id);
 
 const MODES = {
-  morceau: { nom: 'Un morceau', texte: 'Un petit bout du drapeau, quatre pays.' },
+  classique: { nom: 'Classique', texte: 'Le drapeau entier, tout simplement.' },
+  morceau: { nom: 'Un morceau', texte: 'Un petit bout du drapeau.' },
   zoom: { nom: 'Zoom arrière', texte: 'Très gros plan qui recule. Plus tu réponds tôt, plus tu marques.' },
-  gris: { nom: 'Sans couleurs', texte: 'Le drapeau en gris, quatre pays.' },
-  jumeaux: { nom: 'Jumeaux', texte: 'Un pays, et des drapeaux qui se ressemblent.' },
+  gris: { nom: 'Sans couleurs', texte: 'Le drapeau en gris.' },
+  jumeaux: { nom: 'Jumeaux', texte: 'Les drapeaux qu\'on confond.' },
   intrus: { nom: 'L\'intrus', texte: 'Quatre drapeaux, un seul est faux. Le mât est toujours à gauche.' },
 };
 const ENDROITS = ['monde', ...Object.keys(CONTINENTS)];
 
-// parties et records : « mode:terrain » → partie ou record. erreurs : « mode:code » → nombre de fois à retrouver
-const sauvegarde = { parties: {}, records: {}, erreurs: {}, terrain: 'monde', chrono: false, ...lire('drapeaux', {}) };
-// partie : id, questions, i (question en cours), points, rates (numéros des questions ratées), niveau (zoom), ms, sansChrono
+// Impossibles à départager sans voir les proportions, ou à un bleu près : au clavier, les deux sont acceptés.
+const PAREILS = { MC: ['ID'], ID: ['MC'], TD: ['RO'], RO: ['TD'] };
+
+// parties et records : « mode:terrain », puis « :taper » et « :tous » selon les réglages → partie ou record. erreurs : « mode:code » → nombre de fois à retrouver
+const sauvegarde = { parties: {}, records: {}, erreurs: {}, terrain: 'monde', taper: false, tous: false, chrono: false, ...lire('drapeaux', {}) };
+// partie : id, questions, i (question en cours), points, rates (numéros des questions ratées), niveau (zoom), taper, ms, sansChrono
 // question : m (mode), c (code du pays), choix (codes), v (numéro du morceau), t (trucage), f (numéro de la famille de jumeaux)
 let partie = null;
 let finie = false; let enPause = false; let depuis = 0; let repondu = false;
@@ -36,7 +41,10 @@ $('jeu').addEventListener('click', (e) => {
 const nom = (code) => pays.get(code).fr;
 const mode = (id) => id.split(':')[0];
 const terrain = (id) => id.split(':')[1];
-const nomPartie = (id) => (id === 'erreurs' ? 'Mes erreurs' : `${MODES[mode(id)].nom}, ${TERRAINS.get(terrain(id)).nom}`);
+const options = (id) => id.split(':').slice(2);
+const identifiant = (m) => [m, sauvegarde.terrain, sauvegarde.taper && 'taper', sauvegarde.tous && 'tous'].filter(Boolean).join(':');
+const nomPartie = (id) => (id === 'erreurs' ? 'Mes erreurs'
+  : [MODES[mode(id)].nom, TERRAINS.get(terrain(id)).nom, options(id).includes('tous') && 'tous', options(id).includes('taper') && 'au clavier'].filter(Boolean).join(', '));
 const enPoints = (id) => mode(id) === 'zoom';
 const maximum = (p) => p.questions.length * (enPoints(p.id) ? NIVEAUX : 1);
 
@@ -52,12 +60,19 @@ const unParmi = (liste) => liste[Math.floor(Math.random() * liste.length)];
 // Trois mauvaises réponses, prises parmi les plus ressemblantes.
 const avecVoisins = (code, liste) => melanger([code, ...melanger(liste.split(' ').slice(0, 6)).slice(0, 3)]);
 
-function fabriquer(m, c, t) {
+const mots = (s) => (s ? s.split(' ') : []);
+function fabriquer(m, c, t, taper) {
+  if (m === 'classique') {
+    const proches = [...JUMEAUX.filter((f) => f.codes.includes(c)).flatMap((f) => f.codes), ...MORCEAUX[c].flatMap((x) => mots(x[2]))];
+    return { m, c, choix: avecVoisins(c, [...new Set(proches)].filter((x) => x !== c && !PAREILS[c]?.includes(x)).join(' ')) };
+  }
   if (m === 'morceau' || m === 'zoom') {
-    const v = Math.floor(Math.random() * MORCEAUX[c].length);
+    // Au clavier, on évite les morceaux qui vont à trop de pays.
+    const pareils = MORCEAUX[c].map((x) => mots(x[3]).length); const limite = taper ? Math.max(2, Math.min(...pareils)) : Infinity;
+    const v = unParmi(pareils.map((_, i) => i).filter((i) => pareils[i] <= limite));
     return { m, c, v, choix: avecVoisins(c, MORCEAUX[c][v][2]) };
   }
-  if (m === 'gris') return { m, c, choix: avecVoisins(c, GRIS[c]) };
+  if (m === 'gris') return { m, c, choix: avecVoisins(c, GRIS[c][0]) };
   if (m === 'jumeaux') {
     const familles = JUMEAUX.map((_, f) => f).filter((f) => JUMEAUX[f].codes.includes(c));
     if (!familles.length) return null;
@@ -71,15 +86,16 @@ function fabriquer(m, c, t) {
 }
 
 function nouvelle(id) {
+  const taper = id === 'erreurs' ? sauvegarde.taper : options(id).includes('taper');
   let questions;
   if (id === 'erreurs') {
     questions = Object.keys(sauvegarde.erreurs).sort((a, b) => sauvegarde.erreurs[b] - sauvegarde.erreurs[a]).slice(0, MAX)
-      .map((e) => { const [m, c] = e.split(':'); return fabriquer(m, c, pays.get(c).continent); });
+      .map((e) => { const [m, c] = e.split(':'); return fabriquer(m, c, pays.get(c).continent, taper); });
     questions = melanger(questions.filter(Boolean));
   } else {
-    questions = melanger(TERRAINS.get(terrain(id)).codes).map((c) => fabriquer(mode(id), c, terrain(id))).filter(Boolean).slice(0, MAX);
+    questions = melanger(TERRAINS.get(terrain(id)).codes).map((c) => fabriquer(mode(id), c, terrain(id), taper)).filter(Boolean).slice(0, options(id).includes('tous') ? Infinity : MAX);
   }
-  return { id, questions, i: 0, points: 0, rates: [], niveau: 0, ms: 0, sansChrono: !sauvegarde.chrono };
+  return { id, questions, i: 0, points: 0, rates: [], niveau: 0, taper, ms: 0, sansChrono: !sauvegarde.chrono };
 }
 
 /* ---------- Sauvegarde ---------- */
@@ -90,10 +106,11 @@ function enregistrer() {
   if (partie && !finie) sauvegarde.parties[partie.id] = { ...partie, ms: Math.round(ecoule()), date: Date.now() };
   if (!ecrire('drapeaux', sauvegarde)) $('retour').textContent = 'Sauvegarde impossible sur cet appareil';
   const parfaits = Object.values(sauvegarde.records).filter((r) => r.n === r.total).length;
-  const joues = Object.keys(MODES).filter((m) => sauvegarde.records[`${m}:monde`]).map((m) => { const r = sauvegarde.records[`${m}:monde`]; return `${MODES[m].nom} ${score(r.n, r.total)}`; });
+  const nb = Object.keys(sauvegarde.records).length;
+  const complet = [['classique:monde:taper:tous', 'Tous au clavier'], ['classique:monde:tous', 'Tous']].filter(([id]) => sauvegarde.records[id]).map(([id, t]) => `${t} ${score(sauvegarde.records[id].n, sauvegarde.records[id].total)}`);
   const enCours = Object.values(sauvegarde.parties).sort((a, b) => b.date - a.date)[0];
   ecrire('resume:drapeaux', {
-    record: [...joues, parfaits && `${parfaits} sans faute`].filter(Boolean).join(' · ') || (Object.keys(sauvegarde.records).length ? 'par continent' : ''),
+    record: [...complet, nb && `${nb} ${nb > 1 ? 'records' : 'record'}${parfaits ? `, ${parfaits} sans faute` : ''}`].filter(Boolean).join(' · '),
     enCours: enCours ? `${nomPartie(enCours.id)}, ${score(enCours.i, enCours.questions.length)}` : '',
   });
 }
@@ -108,18 +125,24 @@ function tuile(titre, details, action, enCours) {
 const direRecord = (r) => `${r.n === r.total ? '✓ ' : ''}Record ${score(r.n, r.total)}${r.ms != null ? ` en ${duree(r.ms)}` : ''}`;
 const direCours = (p) => p && `En cours, ${score(p.i, p.questions.length)}`;
 
+function puces(id, reglage, choix) {
+  $(id).replaceChildren(...choix.map(([valeur, texte], i) => {
+    const b = document.createElement('button'); b.type = 'button'; b.textContent = texte;
+    b.setAttribute('aria-pressed', String(valeur === sauvegarde[reglage]));
+    b.onclick = () => { sauvegarde[reglage] = valeur; enregistrer(); afficherMenu(); $(id).children[i].focus({ preventScroll: true }); };
+    return b;
+  }));
+}
+
 function afficherMenu() {
   if (partie) { arreter(); enregistrer(); }
   partie = null;
   $('chrono-oui').checked = sauvegarde.chrono;
-  $('terrains').replaceChildren(...ENDROITS.map((t) => {
-    const b = document.createElement('button'); b.type = 'button'; b.textContent = TERRAINS.get(t).nom;
-    b.setAttribute('aria-pressed', String(t === sauvegarde.terrain));
-    b.onclick = () => { sauvegarde.terrain = t; enregistrer(); afficherMenu(); $('terrains').children[ENDROITS.indexOf(t)].focus({ preventScroll: true }); };
-    return b;
-  }));
+  puces('terrains', 'terrain', ENDROITS.map((t) => [t, TERRAINS.get(t).nom]));
+  puces('reponse', 'taper', [[false, 'Je touche'], [true, 'Je tape']]);
+  puces('longueur', 'tous', [[false, `${MAX} drapeaux`], [true, 'Tous']]);
   $('modes').replaceChildren(...Object.entries(MODES).map(([m, { nom: titre, texte }]) => {
-    const id = `${m}:${sauvegarde.terrain}`; const cours = sauvegarde.parties[id]; const record = sauvegarde.records[id];
+    const id = identifiant(m); const cours = sauvegarde.parties[id]; const record = sauvegarde.records[id];
     return tuile(titre, [texte, cours ? direCours(cours) : record && direRecord(record)], () => jouer(id), cours);
   }));
   const n = Object.keys(sauvegarde.erreurs).length; const reprise = sauvegarde.parties.erreurs;
@@ -147,6 +170,8 @@ function jouer(id) {
   $('panneau').hidden = true; $('pause').hidden = false; $('fin').hidden = true; $('quiz').hidden = false;
   $('chrono').hidden = partie.sansChrono;
   montrer('jeu'); scrollTo(0, 0);
+  $('quiz').classList.toggle('taper', Boolean(partie.taper)); $('champ').hidden = !partie.taper; $('passe').hidden = !partie.taper;
+  ajuster(); viser();
   depuis = performance.now(); afficherChrono();
   demander();
   enregistrer();
@@ -155,10 +180,14 @@ function jouer(id) {
 /* ---------- Dessiner ---------- */
 
 // L'image n'est montrée qu'une fois prête, pour ne pas clignoter.
-function dessiner(url, { gris = false, texte = 'Drapeau à deviner' } = {}, prete = () => {}) {
+function dessiner(url, { gris = false, forme = 0, texte = 'Drapeau à deviner' } = {}, prete = () => {}) {
   const numero = ++dessin; const img = new Image(); img.alt = texte; if (gris) img.className = 'gris';
   img.src = url;
-  img.decode().catch(() => {}).then(() => { if (numero === dessin) { $('vue').replaceChildren(img); prete(); } });
+  img.decode().catch(() => {}).then(() => { if (numero !== dessin) return;
+    let vu = img;
+    if (forme) { vu = document.createElement('div'); vu.className = 'cadre'; img.style.setProperty('--forme', forme); vu.append(img); }
+    $('vue').replaceChildren(vu); prete();
+  });
 }
 const petite = (code, options) => { const i = new Image(); i.alt = ''; i.src = adresse(code, options); return i; };
 
@@ -175,7 +204,7 @@ function montrerPlan() {
   $('points').textContent = `${NIVEAUX - partie.niveau} ${partie.niveau < NIVEAUX - 1 ? 'points' : 'point'}`;
   dessiner(adresse(q.c, { vue: plan(q, partie.niveau) }), {}, () => {
     clearTimeout(recul);
-    if (partie && partie.i === numero && !repondu && !enPause && partie.niveau < NIVEAUX - 1) recul = setTimeout(() => { partie.niveau++; montrerPlan(); }, PAS_ZOOM);
+    if (partie && partie.i === numero && !repondu && !enPause && partie.niveau < NIVEAUX - 1) recul = setTimeout(() => { partie.niveau++; montrerPlan(); }, partie.taper ? PAS_CLAVIER : PAS_ZOOM);
   });
 }
 
@@ -188,33 +217,46 @@ const vraiesFormes = (q) => q.m === 'jumeaux' && q.choix.includes('MC') && q.cho
 function demander() {
   clearTimeout(attente); attente = 0; clearTimeout(recul); repondu = false; bloquer(500);
   if (partie.i >= partie.questions.length) { terminer(); return; }
-  const q = partie.questions[partie.i]; const images = q.m === 'jumeaux' || q.m === 'intrus';
+  const q = partie.questions[partie.i]; const images = q.m === 'intrus' || (q.m === 'jumeaux' && !partie.taper);
   $('quiz').classList.toggle('images', images);
   $('compteur').textContent = score(partie.i + 1, partie.questions.length);
   $('points').textContent = '';
-  $('demande').textContent = { morceau: 'À quel pays est ce morceau ?', zoom: 'Quel pays ?', gris: 'Quel pays, sans ses couleurs ?', jumeaux: `Où est le drapeau : ${nom(q.c)} ?`, intrus: 'Lequel est faux ?' }[q.m];
+  $('demande').textContent = partie.taper && q.m === 'jumeaux' ? 'Attention aux ressemblances : quel pays ?' : { classique: 'Quel pays ?', morceau: 'À quel pays est ce morceau ?', zoom: 'Quel pays ?', gris: 'Quel pays, sans ses couleurs ?', jumeaux: `Où est le drapeau : ${nom(q.c)} ?`, intrus: partie.taper ? 'Un seul est faux : quel pays ?' : 'Lequel est faux ?' }[q.m];
+  $('champ').value = ''; $('passe').hidden = !partie.taper;
   $('retour').textContent = ''; $('vrai').replaceChildren(); $('suite').classList.add('cache');
   dessin++; $('vue').replaceChildren();
   const formes = vraiesFormes(q);
-  $('reponses').replaceChildren(...q.choix.map((c, i) => {
-    const b = document.createElement('button'); b.type = 'button'; b.className = 'choix'; b.dataset.code = c; b.onclick = () => repondre(c);
+  $('reponses').replaceChildren(...(partie.taper && !images ? [] : q.choix).map((c, i) => {
+    const b = document.createElement(partie.taper ? 'div' : 'button'); b.className = 'choix'; b.dataset.code = c;
+    if (!partie.taper) { b.type = 'button'; b.onclick = () => repondre(c); }
     if (!images) { b.textContent = nom(c); return b; }
     const img = petite(c, { trucage: q.m === 'intrus' && c === q.c ? q.t : '', etire: formes }); const cadre = document.createElement('span'); cadre.className = 'cadre';
     img.style.setProperty('--forme', (formes && FORMES[c]) || 4 / 3); cadre.append(img);
     const legende = document.createElement('span'); legende.textContent = nom(c);
-    // Pour les jumeaux, la place du nom est gardée, mais il n'apparaît qu'après la réponse.
-    if (q.m === 'jumeaux') { legende.className = 'cache'; b.setAttribute('aria-label', `Drapeau ${i + 1}`); }
+    // Pour les jumeaux et au clavier, la place du nom est gardée, mais il n'apparaît qu'après la réponse.
+    if (q.m === 'jumeaux' || partie.taper) { legende.className = 'cache'; b.setAttribute('aria-label', `Drapeau ${i + 1}`); }
     b.append(cadre, legende); return b;
   }));
   if (q.m === 'zoom') montrerPlan();
   else if (q.m === 'morceau') { const [x, y] = MORCEAUX[q.c][q.v]; dessiner(adresse(q.c, { vue: [x, y, LARGEUR / 4, HAUTEUR / 4] })); }
   else if (q.m === 'gris') dessiner(adresse(q.c), { gris: true });
+  else if (!images) dessiner(adresse(q.c, { etire: formes }), { forme: formes && FORMES[q.c] });
 }
 
+// Au clavier, tout pays qui va avec l'image est juste.
+function convient(q, code) {
+  if (code === q.c) return true;
+  if (!partie.taper || q.m === 'intrus') return false;
+  if (q.m === 'morceau' && mots(MORCEAUX[q.c][q.v][3]).includes(code)) return true;
+  if (q.m === 'gris' && mots(GRIS[q.c][1]).includes(code)) return true;
+  return !vraiesFormes(q) && Boolean(PAREILS[q.c]?.includes(code));
+}
+
+// choisi : code du pays, ou null pour « Je passe »
 function repondre(choisi) {
   if (repondu || enPause || finie) return;
-  repondu = true; bloquer(250); clearTimeout(recul);
-  const q = partie.questions[partie.i]; const juste = choisi === q.c;
+  repondu = true; bloquer(250); clearTimeout(recul); $('passe').hidden = true;
+  const q = partie.questions[partie.i]; const juste = convient(q, choisi);
   const gagnes = juste ? (enPoints(partie.id) ? NIVEAUX - partie.niveau : 1) : 0;
   partie.points += gagnes;
   if (!juste) partie.rates = [...partie.rates, partie.i];
@@ -230,12 +272,12 @@ function repondre(choisi) {
     if (b.dataset.code === q.c) { b.classList.add('bon'); signe('✓ '); } else if (b.dataset.code === choisi) { b.classList.add('faux'); signe('✗ '); }
   }
   if (q.m === 'intrus') $('vrai').replaceChildren(petite(q.c));
-  else if (q.m !== 'jumeaux') dessiner(adresse(q.c), { texte: `Drapeau : ${nom(q.c)}` });
+  else if (q.m !== 'jumeaux' && q.m !== 'classique') dessiner(adresse(q.c), { texte: `Drapeau : ${nom(q.c)}` });
   if (juste) {
-    $('retour').textContent = q.m === 'intrus' ? `✓ Le vrai : ${nom(q.c)}` : `✓ ${nom(q.c)}${enPoints(partie.id) ? `, +${gagnes}` : ''}`;
-    attente = setTimeout(demander, q.m === 'intrus' ? 1200 : 700);
+    $('retour').textContent = q.m === 'intrus' ? `✓ Le vrai : ${nom(q.c)}` : `✓ ${choisi === q.c ? nom(q.c) : `${nom(choisi)} va aussi. Ici, c'était : ${nom(q.c)}`}${enPoints(partie.id) ? `, +${gagnes}` : ''}`;
+    attente = setTimeout(demander, choisi !== q.c ? 2200 : q.m === 'intrus' ? 1200 : 700);
   } else {
-    $('retour').textContent = { jumeaux: JUMEAUX[q.f]?.note, intrus: `Le faux, c'était : ${nom(q.c)}. Voici le vrai.` }[q.m] || `C'était : ${nom(q.c)}.`;
+    $('retour').textContent = { jumeaux: `${partie.taper ? `C'était : ${nom(q.c)}. ` : ''}${JUMEAUX[q.f]?.note}`, intrus: `Le faux, c'était : ${nom(q.c)}. Voici le vrai.` }[q.m] || `C'était : ${nom(q.c)}.`;
     $('suite').classList.remove('cache');
   }
 }
@@ -243,12 +285,52 @@ function repondre(choisi) {
 $('quiz').addEventListener('click', () => { if (attente && performance.now() >= bloque) demander(); });
 $('suite').onclick = () => { if (repondu && !enPause) demander(); };
 
-// Au clavier du Mac : 1 à 4 pour répondre, Entrée pour la suite.
+/* ---------- Taper le nom ---------- */
+
+const viser = () => { if (partie?.taper && !finie && !enPause) $('champ').focus({ preventScroll: true }); };
+// Dès que le nom est juste, il est validé. Entrée sert à proposer un autre pays, et compte donc comme une erreur s'il est faux.
+$('champ').addEventListener('input', () => {
+  if (!partie || enPause || finie) return;
+  if (repondu) {
+    // La fin du nom arrive encore : on attend avant de passer à la question suivante.
+    if (attente) { clearTimeout(attente); attente = setTimeout(demander, 700); }
+    return;
+  }
+  const p = trouver($('champ').value);
+  if (p && convient(partie.questions[partie.i], p.code)) repondre(p.code); else $('retour').textContent = '';
+});
+function proposer() {
+  const texte = $('champ').value.trim(); if (!texte) return;
+  const p = trouver(texte);
+  if (p) repondre(p.code); else $('retour').textContent = 'Je ne connais pas ce nom. Vérifie l\'orthographe.';
+}
+$('passe').onclick = () => { repondre(null); viser(); };
+// Toucher ces boutons ne doit pas fermer le clavier du téléphone.
+for (const id of ['passe', 'suite']) $(id).addEventListener('mousedown', (e) => { if (partie?.taper) e.preventDefault(); });
+
+// La partie tient au-dessus du clavier du téléphone.
+const fenetre = window.visualViewport;
+function ajuster() {
+  if (!partie) return;
+  if (scrollY) scrollTo(0, 0);
+  const h = fenetre ? fenetre.height : innerHeight;
+  $('jeu').style.height = `${h}px`; $('jeu').style.top = `${fenetre ? fenetre.offsetTop : 0}px`;
+  $('jeu').classList.toggle('court', h < 480 && innerHeight > innerWidth);
+}
+if (fenetre) { fenetre.addEventListener('resize', ajuster); fenetre.addEventListener('scroll', ajuster); }
+addEventListener('resize', ajuster);
+
+// Sans saisie, au clavier du Mac : 1 à 4 pour répondre, Entrée pour la suite.
 addEventListener('keydown', (e) => {
   if (!partie || finie || enPause || e.repeat || e.metaKey || e.ctrlKey || e.altKey) return;
-  const b = $('reponses').children[Number(e.key) - 1];
-  if (b && !repondu) b.click();
-  else if (e.key === 'Enter' && repondu && !attente) { e.preventDefault(); if (performance.now() >= bloque) demander(); }
+  if (partie.taper) {
+    if (e.key === 'Enter' && !repondu && !e.isComposing && !(e.target instanceof HTMLButtonElement)) { e.preventDefault(); proposer(); return; }
+    if (e.key.length === 1 && document.activeElement !== $('champ')) viser();
+  } else {
+    const b = $('reponses').children[Number(e.key) - 1];
+    if (b && !repondu) { b.click(); return; }
+  }
+  if (e.key === 'Enter' && repondu && !attente) { e.preventDefault(); if (performance.now() >= bloque) demander(); }
 });
 
 /* ---------- Chronomètre, pause, fin ---------- */
@@ -263,7 +345,7 @@ setInterval(() => { if (partie && depuis) afficherChrono(); }, 1000);
 
 function mettreEnPause() {
   if (!partie || finie || enPause) return;
-  arreter(); enPause = true; enregistrer();
+  arreter(); enPause = true; enregistrer(); $('champ').blur();
   $('panneau-texte').textContent = `${nomPartie(partie.id)}, ${score(partie.i, partie.questions.length)}. Ta partie est gardée, même si tu fermes l'appli.`;
   $('panneau').hidden = false;
   $('reprendre').focus({ preventScroll: true });
@@ -272,8 +354,8 @@ $('pause').onclick = mettreEnPause;
 $('reprendre').onclick = () => {
   enPause = false; $('panneau').hidden = true; depuis = performance.now(); bloquer(300);
   // Une réponse fausse reste affichée jusqu'à « Suite » ; sinon on redessine la question.
-  if (repondu && !$('suite').classList.contains('cache')) return;
-  demander();
+  if (!repondu || $('suite').classList.contains('cache')) demander();
+  viser();
 };
 $('quitter').onclick = afficherMenu;
 $('abandonner').onclick = () => {
@@ -282,7 +364,7 @@ $('abandonner').onclick = () => {
 };
 
 function terminer() {
-  arreter(); finie = true; enPause = false; bloquer(500);
+  arreter(); finie = true; enPause = false; bloquer(500); $('champ').blur();
   const { id, points, i, questions, rates } = partie; const complet = i === questions.length;
   const ms = partie.sansChrono ? null : Math.round(partie.ms); const total = maximum(partie);
   $('panneau').hidden = true; $('pause').hidden = true; $('chrono').hidden = true; $('points').textContent = '';
@@ -326,5 +408,5 @@ addEventListener('pagehide', mettreEnPause);
 afficherMenu();
 if (location.hash === '#hasard') {
   history.replaceState(null, '', location.pathname);
-  jouer(`${unParmi(Object.keys(MODES))}:${sauvegarde.terrain}`);
+  jouer(identifiant(unParmi(Object.keys(MODES))));
 }

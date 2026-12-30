@@ -18,8 +18,12 @@
 <main id="menu">
   <a class="retour" href="../../">← Tous les jeux</a>
   <h1>Les drapeaux</h1>
-  <p class="intro">Version difficile : jamais le drapeau entier et tranquille. 20 questions au plus par partie.</p>
+  <p class="intro">Choisis où jouer, comment répondre et la longueur, puis un mode.</p>
   <div id="terrains" class="puces" role="group" aria-label="Où jouer"></div>
+  <div class="reglages">
+    <div id="reponse" class="puces" role="group" aria-label="Comment répondre"></div>
+    <div id="longueur" class="puces" role="group" aria-label="Longueur"></div>
+  </div>
   <div id="modes" class="grille"></div>
   <div id="erreurs"></div>
   <label class="reglage"><input id="chrono-oui" type="checkbox"> Afficher le chronomètre</label>
@@ -36,12 +40,14 @@
 
   <section id="quiz">
     <h2 id="demande"></h2>
+    <input id="champ" type="text" placeholder="Nom du pays" aria-label="Nom du pays" enterkeyhint="done" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" hidden>
     <div id="vue"></div>
     <div id="bas">
       <div id="reponses"></div>
       <div id="pied">
         <div id="vrai"></div>
         <p id="retour" role="status"></p>
+        <button id="passe" type="button" class="discret" hidden>Je passe</button>
         <button id="suite" type="button">Suite</button>
       </div>
     </div>

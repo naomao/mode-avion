@@ -95,13 +95,14 @@ const resultat = await page.evaluate(async ({ codes, originaux, ecartes }) => {
     for (const w of possibles) {
       if (pris.length >= 6) break;
       if (pris.some((p) => Math.abs(p.x - w.x) < 14 && Math.abs(p.y - w.y) < 11)) continue;
-      const proches = codes.filter((d) => d !== c).map((d) => { let m = 60; for (const o of fenetres[d]) m = Math.min(m, ecart(w.v, o.v, m)); return [d, m]; }).filter(([, m]) => m >= 14).sort((a, b) => a[1] - b[1]);
-      pris.push({ x: w.x, y: w.y, choix: proches.slice(0, 7).map(([d]) => d).join(' ') });
+      const proches = codes.filter((d) => d !== c).map((d) => { let m = 60; for (const o of fenetres[d]) m = Math.min(m, ecart(w.v, o.v, m)); return [d, m]; }).sort((a, b) => a[1] - b[1]);
+      pris.push({ x: w.x, y: w.y, choix: proches.filter(([, m]) => m >= 14).slice(0, 7).map(([d]) => d).join(' '), aussi: proches.filter(([, m]) => m < 14).map(([d]) => d).join(' ') });
     }
     if (!pris.length) console.log(`aucun morceau : ${c}`);
-    morceaux[c] = pris.map((p) => [p.x * 640 / W, p.y * 480 / H, p.choix]);
-    sansCouleurs[c] = codes.filter((d) => d !== c).map((d) => { let s = 0; for (let i = 0; i < W * H; i++) s += Math.abs(gris[c][i] - gris[d][i]); return [d, s / (W * H)]; })
-      .filter(([, m]) => m >= 7).sort((a, b) => a[1] - b[1]).slice(0, 8).map(([d]) => d).join(' ');
+    morceaux[c] = pris.map((p) => [p.x * 640 / W, p.y * 480 / H, p.choix, p.aussi]);
+    const grisProches = codes.filter((d) => d !== c).map((d) => { let s = 0; let n = 0; for (let i = 0; i < W * H; i++) { const e = Math.abs(gris[c][i] - gris[d][i]); s += e; if (e > 20) n++; } return [d, s / (W * H), n / (W * H)]; })
+      .sort((a, b) => a[1] - b[1]);
+    sansCouleurs[c] = [grisProches.filter(([, m]) => m >= 7).slice(0, 8), grisProches.filter(([, m, visible]) => m < 7 && visible < 0.015)].map((l) => l.map(([d]) => d).join(' '));
   }
 
   /* Trucages : on essaie tout, on garde ce qui se voit sans sauter aux yeux. */
@@ -129,13 +130,13 @@ const resultat = await page.evaluate(async ({ codes, originaux, ecartes }) => {
 
 writeFileSync(new URL('jeux/drapeaux/questions.js', ici), `// Fabriqué par outils/fabriquer-drapeaux.mjs : ne pas modifier à la main.
 // MORCEAUX : coin gauche, coin haut (drapeau de 640 sur 480), puis les mauvaises réponses possibles, de la plus à la moins ressemblante.
-// Un drapeau dont un morceau est presque pareil n'est jamais proposé : il n'y a toujours qu'une bonne réponse.
+// Enfin, les drapeaux qui ont presque le même morceau : jamais proposés comme choix, mais acceptés quand on tape le nom.
 export const MORCEAUX = {
 ${CODES.map((c) => `  ${c}: ${JSON.stringify(resultat.morceaux[c])},`).join('\n')}
 };
-// Mauvaises réponses quand le drapeau est en gris.
+// Drapeau en gris : mauvaises réponses possibles, puis drapeaux presque pareils (acceptés quand on tape le nom).
 export const GRIS = {
-${CODES.map((c) => `  ${c}: '${resultat.sansCouleurs[c]}',`).join('\n')}
+${CODES.map((c) => `  ${c}: ${JSON.stringify(resultat.sansCouleurs[c])},`).join('\n')}
 };
 // Trucages pour « L'intrus », voir commun/drapeaux.js.
 export const TRUCAGES = {
