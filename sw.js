@@ -2,7 +2,7 @@
 
 // À CHANGER à chaque mise en ligne : c'est ce qui déclenche
 // le message « Nouvelle version disponible ».
-const VERSION = '0.10.0';
+const VERSION = '0.11.0';
 
 // Tous les fichiers à garder dans l'appareil.
 const FICHIERS = [
@@ -47,6 +47,11 @@ const FICHIERS = [
   'jeux/sudoku/style.css',
   'jeux/sudoku/moteur.js',
   'jeux/sudoku/jeu.js',
+  'jeux/sudoku/theorie/',
+  'jeux/sudoku/theorie/style.css',
+  'jeux/sudoku/theorie/lecons.js',
+  'jeux/sudoku/theorie/exercices.js',
+  'jeux/sudoku/theorie/theorie.js',
 ];
 
 const PREFIXE = 'mode-avion-';

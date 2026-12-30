@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#f4f1ea" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#171b22" media="(prefers-color-scheme: dark)">
+<title>Les techniques du sudoku</title>
+<link rel="manifest" href="../../../manifest.webmanifest">
+<link rel="icon" href="../../../icon-192.png">
+<link rel="apple-touch-icon" href="../../../icon-180.png">
+<link rel="stylesheet" href="../../../style.css">
+<link rel="stylesheet" href="../../../commun/carte.css">
+<link rel="stylesheet" href="../style.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main id="menu">
+  <a class="retour" href="../">← Le sudoku</a>
+  <h1>Les techniques</h1>
+  <p class="intro">Une petite leçon pas à pas, puis cinq exercices pour chacune. Prends-les dans l'ordre, ou va droit à celle qui t'intrigue. Deux cases « se voient » quand elles sont dans la même ligne, la même colonne ou le même bloc.</p>
+  <div id="lecons"></div>
+</main>
+
+<div id="jeu" hidden>
+  <header>
+    <button id="sortir" class="discret" type="button">← Retour</button>
+    <span id="titre" class="compteur"></span>
+    <span id="avance" class="chrono"></span>
+  </header>
+  <section id="plateau">
+    <div id="vue"><div id="grille" role="group" aria-label="Grille de sudoku"></div></div>
+    <div id="cote">
+      <p id="texte" role="status"></p>
+      <div id="touches" role="group"></div>
+      <div id="suite"></div>
+    </div>
+  </section>
+</div>
+<script type="module" src="theorie.js"></script>
+</body>
+</html>

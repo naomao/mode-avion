@@ -1,0 +1,38 @@
+:root { --jaune: #f7d77e; --bleu: #b9d8f0; --bord-jaune: #8a6100; --bord-bleu: #1d5fa3; }
+@media (prefers-color-scheme: dark) { :root { --jaune: #6b5316; --bleu: #274f73; --bord-jaune: #f0bd4e; --bord-bleu: #9cc7ee; } }
+#lecons .grille { grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr)); }
+#lecons .tuile { justify-content: flex-start; }
+
+/* Deux couleurs, et deux bordures différentes pour ne pas compter que sur la couleur. */
+#grille .jaune { background: var(--jaune); box-shadow: inset 0 0 0 2px var(--bord-jaune); }
+#grille .bleu { background: var(--bleu); outline: 2px dashed var(--bord-bleu); outline-offset: -2px; }
+#grille .touchee { background: var(--choisie); color: var(--sur-choisie); }
+#grille .touchee .notes, #grille .touchee .notes .vise { color: inherit; }
+#grille button { cursor: default; }
+.a-toucher #grille button { cursor: pointer; }
+#grille .deduit { color: var(--bord-jaune); font-weight: 700; }
+#grille .jaune .notes, #grille .bleu .notes { color: var(--texte); }
+.notes .efface { color: var(--faux) !important; font-weight: 800; text-decoration: line-through; text-decoration-thickness: 2px; }
+#grille .perd { background: var(--fond-faux); }
+.filtre .notes span:not(.vise) { opacity: .25; }
+
+#cote { display: grid; gap: .6rem; }
+/* La hauteur du texte ne change pas d'une étape à l'autre : la grille reste en place. */
+#texte { margin: 0; min-height: 8.6em; line-height: 1.35; font-size: 1rem; }
+#touches button { min-height: 44px; font-size: 1.25rem; }
+#touches button.tous { font-size: 1rem; }
+#touches button[aria-pressed="true"] { background: var(--accent); color: var(--sur-accent); border-color: var(--accent); }
+#suite { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; }
+#jeu header { flex-wrap: nowrap; }
+#jeu .compteur { font-size: 1.1rem; white-space: nowrap; }
+.chrono { white-space: nowrap; }
+@media (max-height: 640px) and (orientation: portrait) { #texte { font-size: .95rem; min-height: 7em; } }
+@media (orientation: landscape) {
+  #cote { flex-basis: 24rem; }
+  #touches .tous { grid-column: 1 / -1; }
+}
+@media (orientation: landscape) and (max-height: 480px) {
+  #cote { flex: 1 1 0; max-width: 26rem; }
+  #texte { min-height: 7em; }
+  #touches .tous { grid-column: auto; }
+}

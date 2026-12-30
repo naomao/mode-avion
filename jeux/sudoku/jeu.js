@@ -53,7 +53,7 @@ const TEXTES = {
   facile: 'Beaucoup de chiffres donnés. Regarder les blocs suffit.',
   moyen: 'Il faut aussi croiser les lignes et les colonnes.',
   difficile: 'Les notes deviennent utiles : paires, triplets.',
-  expert: 'Techniques avancées, comme le X-wing.',
+  expert: 'Techniques avancées, comme le X-Wing.',
 };
 
 function afficherMenu() {

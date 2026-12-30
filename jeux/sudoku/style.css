@@ -9,6 +9,7 @@
   }
 }
 #niveaux { margin-bottom: .5rem; }
+#theorie { text-decoration: none; margin-top: 1.25rem; border-radius: .5rem; }
 #niveaux .tuile { justify-content: flex-start; }
 #jeu button { touch-action: manipulation; }
 
@@ -39,7 +40,7 @@
 #grille .choisie { background: var(--choisie); color: var(--sur-choisie); }
 #grille .faux.choisie { background: var(--faux); color: var(--fond-faux); }
 #grille .revelee { color: var(--doux); font-weight: 400; font-style: italic; }
-.notes { position: absolute; inset: 4%; display: grid; grid-template: repeat(3, 1fr) / repeat(3, 1fr); place-items: center; font-size: .46em; font-weight: 500; color: var(--doux); }
+.notes { position: absolute; inset: 7%; display: grid; grid-template: repeat(3, 1fr) / repeat(3, 1fr); place-items: center; font-size: .43em; font-weight: 500; color: var(--doux); }
 .choisie .notes { color: inherit; }
 .notes .vise { color: var(--texte); font-weight: 800; }
 .choisie .notes .vise { color: inherit; }
