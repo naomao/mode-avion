@@ -105,6 +105,37 @@ const resultat = await page.evaluate(async ({ codes, originaux, ecartes }) => {
     sansCouleurs[c] = [grisProches.filter(([, m]) => m >= 7).slice(0, 8), grisProches.filter(([, m, visible]) => m < 7 && visible < 0.015)].map((l) => l.map(([d]) => d).join(' '));
   }
 
+  /* Couleurs seules : la part de chaque couleur, les teintes presque pareilles regroupées.
+     Dessin en grand, pour que les bords flous pèsent moins de 1 %. */
+  const parts = {}; const palettes = {};
+  const loin = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+  for (const c of codes) {
+    const p = await pixels(DRAPEAUX[c], 960, 720); const compte = new Map(); let total = 0;
+    for (let i = 0; i < p.length; i += 4) if (p[i + 3] > 250) { const k = (p[i] << 16) | (p[i + 1] << 8) | p[i + 2]; compte.set(k, (compte.get(k) || 0) + 1); total++; }
+    const groupes = [];
+    for (const [k, n] of [...compte].sort((a, b) => b[1] - a[1])) {
+      const l = lab(k >> 16, (k >> 8) & 255, k & 255); let g = null; let m = Infinity;
+      for (const x of groupes) { const d = loin(x.lab, l); if (d < m) { m = d; g = x; } }
+      // Les pixels de bord, mélange de deux couleurs, rejoignent la plus proche.
+      if (g && (m < 20 || n < total * 0.004)) g.n += n; else groupes.push({ couleur: `#${k.toString(16).padStart(6, '0')}`, lab: l, n });
+    }
+    const gardes = groupes.filter((g) => g.n >= total * 0.01).sort((a, b) => b.n - a.n).slice(0, 7); const somme = gardes.reduce((s, g) => s + g.n, 0);
+    palettes[c] = gardes.map((g) => ({ lab: g.lab, part: g.n / somme }));
+    parts[c] = gardes.map((g) => [g.couleur, Math.round((g.n / somme) * 1000) / 10]);
+  }
+  // Coût pour changer une palette en l'autre : on associe d'abord les couleurs les plus proches.
+  const cout = (a, b) => {
+    const x = a.map((g) => g.part); const y = b.map((g) => g.part); let s = 0;
+    const paires = a.flatMap((g, i) => b.map((h, j) => [loin(g.lab, h.lab), i, j])).sort((p, q) => p[0] - q[0]);
+    for (const [d, i, j] of paires) { const m = Math.min(x[i], y[j]); x[i] -= m; y[j] -= m; s += m * Math.min(d, 80); }
+    return s;
+  };
+  const couleurs = {};
+  for (const c of codes) {
+    const proches = codes.filter((d) => d !== c).map((d) => [d, cout(palettes[c], palettes[d])]).sort((a, b) => a[1] - b[1]);
+    couleurs[c] = [parts[c], proches.filter(([, m]) => m >= 9).slice(0, 8), proches.filter(([, m]) => m < 9)].map((l, i) => (i ? l.map(([d]) => d).join(' ') : l));
+  }
+
   /* Trucages : on essaie tout, on garde ce qui se voit sans sauter aux yeux. */
   const intrus = {};
   for (const c of codes) {
@@ -125,7 +156,7 @@ const resultat = await page.evaluate(async ({ codes, originaux, ecartes }) => {
     garde.push(...await retenir(['m', 'r'].sort(() => hasard() - 0.5), 0.02, 1, garde.length > 1 ? 1 : 2));
     intrus[c] = garde.filter((t) => !refuses.has(`${c}/${t}`));
   }
-  return { morceaux, sansCouleurs, intrus };
+  return { morceaux, sansCouleurs, couleurs, intrus };
 }, { codes: CODES, originaux, ecartes: [...ECARTES] });
 
 writeFileSync(new URL('jeux/drapeaux/questions.js', ici), `// Fabriqué par outils/fabriquer-drapeaux.mjs : ne pas modifier à la main.
@@ -137,6 +168,10 @@ ${CODES.map((c) => `  ${c}: ${JSON.stringify(resultat.morceaux[c])},`).join('\n'
 // Drapeau en gris : mauvaises réponses possibles, puis drapeaux presque pareils (acceptés quand on tape le nom).
 export const GRIS = {
 ${CODES.map((c) => `  ${c}: ${JSON.stringify(resultat.sansCouleurs[c])},`).join('\n')}
+};
+// Part de chaque couleur en %, puis mauvaises réponses possibles et drapeaux aux proportions presque pareilles, comme pour GRIS.
+export const COULEURS = {
+${CODES.map((c) => `  ${c}: ${JSON.stringify(resultat.couleurs[c])},`).join('\n')}
 };
 // Trucages pour « L'intrus », voir commun/drapeaux.js.
 export const TRUCAGES = {

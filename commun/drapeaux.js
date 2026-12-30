@@ -22,6 +22,18 @@ export function truquer(svg, trucage) {
   return new XMLSerializer().serializeToString(racine);
 }
 
+// Un camembert des couleurs, sans le dessin. parts : [[couleur, pourcentage], …]
+export function camembert(parts) {
+  let angle = -Math.PI / 2; const [cx, cy, rayon] = [215, 240, 185]; const point = (a) => `${(cx + rayon * Math.cos(a)).toFixed(1)} ${(cy + rayon * Math.sin(a)).toFixed(1)}`;
+  const pas = 60; const haut = cy - (parts.length * pas) / 2;
+  const dessin = parts.map(([couleur, part], i) => {
+    const debut = angle; angle += (part / 100) * 2 * Math.PI;
+    return `<path fill="${couleur}" d="M${cx} ${cy}L${point(debut)}A${rayon} ${rayon} 0 ${part > 50 ? 1 : 0} 1 ${point(angle)}Z"/>`
+      + `<rect x="450" y="${haut + i * pas + 8}" width="44" height="44" rx="6" fill="${couleur}"/><text x="510" y="${haut + i * pas + 41}">${Math.round(part)} %</text>`;
+  }).join('');
+  return `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${LARGEUR} ${HAUTEUR}" font-family="system-ui,-apple-system,sans-serif" font-size="32" font-weight="600" fill="#14181e"><rect width="${LARGEUR}" height="${HAUTEUR}" rx="16" fill="#a9afb8"/>${dessin}</svg>`)}`;
+}
+
 // vue : [x, y, largeur, hauteur] dans un drapeau de 640 sur 480. Le morceau reste net, même en très gros plan.
 export function adresse(code, { vue = null, trucage = '', etire = false } = {}) {
   let svg = DRAPEAUX[code];

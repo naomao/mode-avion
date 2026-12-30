@@ -3,6 +3,8 @@
 .puces button[aria-pressed="true"] { background: var(--accent); color: var(--sur-accent); border-color: var(--accent); font-weight: 600; }
 #terrains { margin-bottom: 1rem; }
 .reglages { display: flex; flex-wrap: wrap; gap: 0 1.75rem; }
+#longueur-texte { margin: 0 0 1rem; }
+#longueur-texte:empty { display: none; }
 #modes { grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); }
 #jeu button { touch-action: manipulation; }
 
@@ -15,6 +17,8 @@
 #vue img { width: 100%; height: 100%; object-fit: contain; min-height: 0; }
 #vue img.gris { filter: grayscale(1); }
 #vue:empty { visibility: hidden; }
+/* Couleurs seules : le camembert a déjà son propre fond. */
+#vue img { border-radius: .25rem; }
 #points { color: var(--doux); font-weight: 600; font-variant-numeric: tabular-nums; }
 
 #reponses { display: grid; grid-template-columns: 1fr 1fr; grid-auto-rows: minmax(60px, auto); gap: .6rem; }
