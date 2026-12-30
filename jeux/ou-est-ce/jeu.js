@@ -16,6 +16,8 @@ let cibles = new Set();
 let finie = false; let enPause = false; let depuis = 0;
 let loupe = false; // vrai quand c'est le jeu qui a grossi la carte, pas la joueuse
 let dernier = null;
+let bloque = 0; // un toucher en trop, juste après une réponse, ne compte pas
+let fausse = null; // dernier pays touché à tort : le toucher encore ne coûte pas un essai
 
 const terrain = (id) => id.replace(/^erreurs:/, '');
 const estErreurs = (id) => id.startsWith('erreurs:');
@@ -118,7 +120,7 @@ function ouvrir(id, codes) {
     : { id, demandes, tour: 1, file: melanger(demandes), bons: [], rates: [], rates1: [], essais: 0, ms: 0, sansChrono: !sauvegarde.chrono };
   if (!sauvegarde.chrono) partie.sansChrono = true;
   cibles = new Set(TERRAINS.get(terrain(id)).codes);
-  finie = false; enPause = false; loupe = false; dernier = null;
+  finie = false; enPause = false; loupe = false; dernier = null; fausse = null;
   $('menu').hidden = true; $('jeu').hidden = false; $('fin').hidden = true; $('panneau').hidden = true; $('question').hidden = false;
   document.body.classList.add('en-jeu');
   $('chrono').hidden = !sauvegarde.chrono;
@@ -139,7 +141,7 @@ function demander() {
   $('aide').hidden = montre;
   vue.baliser(montre ? code : null);
   // La carte ne bouge que si le jeu l'avait grossie ou si le pays montré est hors de l'écran.
-  if (loupe || (montre && !vue.visible(code))) { loupe = false; vue.recadrer(); }
+  if (loupe || (montre && !vue.visible(code))) { loupe = false; vue.recadrer(); bloque = performance.now() + 600; }
   vue.redessiner();
 }
 
@@ -151,7 +153,8 @@ function toucher(t) {
     if (t.code && !t.code.startsWith('_')) { $('rates-titre').textContent = `${nom(t.code)}, capitale : ${pays.get(t.code).capitale}`; }
     return;
   }
-  if (enPause) return;
+  if (enPause || performance.now() < bloque) return;
+  bloque = performance.now() + 400;
   const question = partie.file[0];
   if (partie.essais >= ESSAIS) {
     if (t.code === question || t.dessous === question || vue.distance(question, t.x, t.y) < 34) repondre(question);
@@ -159,17 +162,18 @@ function toucher(t) {
     return;
   }
   if (t.serre) {
-    loupe = true; vue.grossir(t);
+    loupe = true; vue.grossir(t); bloque = performance.now() + 600;
     dire('C\'est serré ici : touche encore, en plus grand');
     return;
   }
   // Un rond posé sur un grand pays (le Vatican sur l'Italie) ne doit pas gêner la réponse.
   if (t.code === question || t.dessous === question) { repondre(question); return; }
-  if (!t.code) return;
+  if (!t.code) { bloque = 0; return; }
   if (t.code.startsWith('_')) { dire(`${t.code.slice(1)} : ne compte pas ici`); return; }
   if (!cibles.has(t.code)) { dire(`${nom(t.code)} : hors de cette partie`); return; }
   if (partie.bons.includes(t.code) || partie.rates.includes(t.code)) { dire(`Déjà fait : ${nom(t.code)}`); return; }
-  partie.essais++;
+  if (t.code === fausse) return;
+  fausse = t.code; partie.essais++;
   if (partie.essais >= ESSAIS) { dire(`Non, là c'est : ${nom(t.code)}. Touche le pays entouré.`, 'faux'); demander(); }
   else dire(`Non, là c'est : ${nom(t.code)}. Encore un essai.`, 'faux');
   enregistrer();
@@ -184,7 +188,7 @@ function repondre(code) {
     if (!juste) { partie.rates1 = [...partie.rates1, code]; erreurs[code] = Math.min(4, (erreurs[code] || 1) + 1); }
     else if (erreurs[code] && --erreurs[code] <= 0) delete erreurs[code];
   }
-  partie.file = partie.file.slice(1); partie.essais = 0; dernier = code;
+  partie.file = partie.file.slice(1); partie.essais = 0; dernier = code; fausse = null;
   dire(juste ? `✓ ${nom(code)}` : `${nom(code)} reviendra au prochain tour`, juste ? 'bon' : '');
   if (!partie.file.length) {
     if (!partie.rates.length) { terminer(); return; }
@@ -251,9 +255,12 @@ function terminer() {
     li.append(b); return li;
   }));
   $('fin').hidden = false; $('fin').scrollTop = 0;
+  bloque = performance.now() + 500;
   vue.recadrer();
 }
 
+// L'écran de fin apparaît sous le doigt : un toucher en trop ne doit pas lancer une partie.
+$('fin').addEventListener('click', (e) => { if (performance.now() < bloque) e.stopPropagation(); }, true);
 $('pause').onclick = mettreEnPause;
 $('reprendre').onclick = () => { enPause = false; $('panneau').hidden = true; depuis = performance.now(); };
 $('quitter').onclick = afficherMenu;

@@ -29,7 +29,8 @@
 .choix.bon { border-color: var(--trouve); box-shadow: inset 0 0 0 2px var(--trouve); }
 .choix.faux { border-color: var(--rate); box-shadow: inset 0 0 0 2px var(--rate); }
 .choix.fait { opacity: .6; }
-.choix:disabled { cursor: default; }
+.choix:disabled, .choix[aria-disabled] { cursor: default; }
+#jeu button { touch-action: manipulation; }
 /* La place est réservée : rien ne bouge quand le bouton apparaît. */
 #relier-suite, #suite { flex: none; }
 #relier-suite { margin-top: 1rem; }

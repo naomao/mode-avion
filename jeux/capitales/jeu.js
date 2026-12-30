@@ -17,6 +17,13 @@ let partie = null;
 let finie = false; let enPause = false; let depuis = 0;
 let attente = 0; let repondu = false; let pris = null; let region = null;
 
+// Un toucher en trop, juste après une réponse ou un changement d'écran, ne doit rien valider.
+let bloque = 0;
+const bloquer = (ms) => { bloque = performance.now() + ms; };
+$('jeu').addEventListener('click', (e) => {
+  if (performance.now() < bloque && !e.target.closest('#pause, #panneau')) { e.stopPropagation(); e.preventDefault(); }
+}, true);
+
 const nom = (code) => pays.get(code).fr;
 const capitale = (code) => pays.get(code).capitale;
 const groupe = (id) => { const [, r, i] = id.split(':'); return { r, i: Number(i), codes: GROUPES[r][i] }; };
@@ -199,6 +206,7 @@ function ouvrir(p) {
 }
 
 function afficherEtape() {
+  bloquer(400);
   const etape = finie ? 'fin' : partie.etape;
   for (const id of ['voir', 'relier', 'quiz', 'fin']) $(id).hidden = id !== etape;
   $(etape).scrollTop = 0;
@@ -277,7 +285,7 @@ function proposer(code) {
 }
 
 function demander() {
-  clearTimeout(attente); attente = 0; repondu = false;
+  clearTimeout(attente); attente = 0; repondu = false; bloquer(500);
   if (!partie.file.length) { terminer(); return; }
   const [sens, code] = partie.file[0].split(':');
   if (!partie.choix) partie.choix = proposer(code);
@@ -293,7 +301,7 @@ function demander() {
 
 function repondre(choisi) {
   if (repondu || enPause || finie) return;
-  repondu = true;
+  repondu = true; bloquer(250);
   const question = partie.file[0]; const code = question.split(':')[1];
   const juste = choisi === code; const premiere = !partie.vues.includes(question);
   if (premiere) {
@@ -310,18 +318,20 @@ function repondre(choisi) {
   partie.file = reste; partie.choix = null;
   enregistrer();
   for (const b of $('reponses').children) {
-    b.disabled = true;
+    b.setAttribute('aria-disabled', 'true');
     if (b.dataset.code === code) { b.classList.add('bon'); b.prepend('✓ '); }
     else if (b.dataset.code === choisi) { b.classList.add('faux'); b.prepend('✗ '); }
   }
   if (juste) {
     $('retour').textContent = `✓ ${nom(code)} : ${capitale(code)}`;
-    attente = setTimeout(demander, 900);
+    attente = setTimeout(demander, 600);
   } else {
     $('retour').textContent = `${nom(code)} : ${capitale(code)}. ${NOTES[code] || 'Ça reviendra dans un instant.'}`;
     $('suite').classList.remove('cache');
   }
 }
+// Après une bonne réponse, toucher l'écran passe tout de suite à la question suivante.
+$('quiz').addEventListener('click', () => { if (attente && performance.now() >= bloque) demander(); });
 $('suite').onclick = () => { if (repondu && !enPause) demander(); };
 
 // Au clavier du Mac : 1 à 4 pour répondre, Entrée pour la suite.
